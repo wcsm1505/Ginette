@@ -14,7 +14,10 @@ function audio() {
 // iOS n'autorise le son qu'après un geste de l'utilisateur.
 for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, () => S.settings.sound && audio(), { capture: true, passive: true });
 
-function env(t, peak, attack, decay) { const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay); g.connect(out); return g; }
+// Niveaux relatifs, réglés sur la crête mesurée de chaque son.
+const LEVEL = { move: 2.2, capture: 1.5, castle: 0.75, promote: 1.8, check: 1.8, mate: 1.3, start: 0.8, win: 1.3, lose: 1.4, draw: 1.6, brilliant: 1.6, great: 1.7, best: 2, good: 4, excellent: 4, book: 3.2, inaccuracy: 2, mistake: 1.7, miss: 1.9, tick: 4, forced: 4 };
+let level = 1;
+function env(t, peak, attack, decay) { peak *= level; const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay); g.connect(out); return g; }
 function tone(t, f, dur, peak = 0.2, type = "sine", to = f) { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + dur); o.connect(env(t, peak, 0.004, dur)); o.start(t); o.stop(t + dur + 0.05); }
 function noise(t, dur, peak, freq, q = 1, type = "bandpass", to = freq) { const s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t); if (to !== freq) f.frequency.exponentialRampToValueAtTime(to, t + dur); s.connect(f).connect(env(t, peak, 0.002, dur)); s.start(t, Math.random() * 0.5, dur + 0.05); }
 // Bois sur bois : impact bruité court + trois modes de résonance amortis.
@@ -51,7 +54,7 @@ const HAPTIC = { move: "light", capture: "medium", castle: "medium", promote: "m
 export function sound(name, delay = 0) {
   if (HAPTIC[name] && S.settings.haptics) post({ haptic: HAPTIC[name], delay });
   if (!S.settings.sound || !SOUNDS[name] || !audio()) return;
-  try { SOUNDS[name](ctx.currentTime + 0.005 + delay); } catch { /* le son n'est jamais bloquant */ }
+  try { level = LEVEL[name] ?? 1; SOUNDS[name](ctx.currentTime + 0.005 + delay); } catch { /* le son n'est jamais bloquant */ }
 }
 /** Son d'un coup chess.js. */
 export function moveSound(m) { sound(m.san.endsWith("#") ? "mate" : m.san.endsWith("+") ? "check" : m.promotion ? "promote" : /[kq]/.test(m.flags) ? "castle" : m.captured ? "capture" : "move"); }

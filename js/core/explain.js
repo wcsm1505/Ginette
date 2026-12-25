@@ -5,7 +5,7 @@ import { san, numbered } from "./notation.js";
 
 const COLOR = { w: "Blancs", b: "Noirs" };
 const pts = (n) => (n > 1 ? `${n} points` : `${n} point`);
-const pct = (x) => Math.round(x) + " %";
+const pct = (x) => Math.round(x) + "\u00a0%";
 const plyOf = (fen) => { const f = fen.split(" "); return (f[5] - 1) * 2 + (f[1] === "b" ? 1 : 0); };
 const list = (a) => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1]);
 
@@ -53,7 +53,7 @@ export function explain({ r, fenBefore, fenAfter, move, bestPv = [], reply = nul
       else if (s.swing >= 2) text.push(`${san(best.san)} gagnait ${pts(s.swing)} de matériel${e ? ` : le coup ${e}` : ""}.`);
       else text.push(`${san(best.san)} était plus précis${e ? ` : le coup ${e}` : ""}.`);
     }
-    text.push(`Espérance de gain des ${COLOR[us]} : ${pct(r.winBefore)} → ${pct(r.winAfter)}.`);
+    text.push(`Espérance de gain des ${COLOR[us]} : ${pct(r.winBefore)}\u00a0→\u00a0${pct(r.winAfter)}.`);
     return { text, best };
   }
 

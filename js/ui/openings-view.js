@@ -98,7 +98,7 @@ function explorer(root) {
   const keys = (e) => { if (e.key === "ArrowLeft" && e.target.tagName !== "INPUT") { c.undo(); draw(); } }; addEventListener("keydown", keys);
   function find() {
     const q = search.value.trim().toLowerCase(); swap(found); if (q.length < 2 || !book) return;
-    const norm = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), hits = book.names.filter((n) => norm(n.slice(0, 3).join(" ")).includes(norm(q))).slice(0, 12);
+    const norm = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), hits = book.names.filter((n) => norm(n.slice(0, 3).join(" ")).includes(norm(q))).sort((x, y) => x[1].length - y[1].length).slice(0, 12);
     swap(found, hits.length ? hits.map((n) => h("li", h("button.link", { onclick: () => load(n) }, `${n[1]} · ${n[0]}`))) : h("li.sub", "Aucune ouverture de ce nom."));
   }
   function load(n) { c.reset(); for (const s of n[3].split(" ")) c.move(s); swap(found); search.value = ""; draw(); }
@@ -108,7 +108,7 @@ function explorer(root) {
     const fens = [START, ...hist.map((m) => m.after)], n = book.nameOf(fens), here = book.info(fen); if (last && here?.theory) board.badge(last.to, "book", { quiet: true });
     swap(head, h("h2", n ? n[1] : "Position de départ"), h("p", n ? `${n[0]} · ${n[2]}` : "Joue un coup ou choisis une suite ci-dessous."), hist.length ? h("p.line", numbered(hist.map((m) => m.san), 0)) : null, h("p.sub", here?.n ? `${here.n.toLocaleString("fr-FR")} parties dans l'échantillon.` : "Position absente de l'échantillon."));
     const rows = c.moves({ verbose: true }).map((m) => ({ m, i: book.info(m.after) })).filter((r) => r.i).sort((a, b) => b.i.n - a.i.n), tot = rows.reduce((a, r) => a + r.i.n, 0) || 1;
-    swap(table, rows.length ? h("table.explore", h("thead", h("tr", h("th", "Coup"), h("th", "Fréquence"), h("th", "Blancs / nulle / Noirs"))), h("tbody", rows.slice(0, 14).map(({ m, i }) => { const nm = i.name, w = (100 * i.w) / (i.n || 1), b = (100 * i.b) / (i.n || 1); return h("tr", { onclick: () => play(m.san), title: `${Math.round(w)} % / ${Math.round(100 - w - b)} % / ${Math.round(b)} %` }, h("td", h("button.link", san(m.san)), nm ? h("small", nm[1].split(" : ").slice(-1)[0]) : null), h("td", i.n ? fmt((100 * i.n) / tot, i.n / tot < 0.1 ? 1 : 0) + " %" : "—"), h("td", i.n >= 10 ? h("span.wdb", { style: { "--w": w, "--b": b } }, h("i"), h("u"), h("s")) : h("small", "trop peu de parties"))); }))) : h("p.sub", "Fin de la théorie connue."));
+    swap(table, rows.length ? h("table.explore", h("thead", h("tr", h("th", "Coup"), h("th", "Fréquence"), h("th", "Blancs / nulle / Noirs"))), h("tbody", rows.slice(0, 14).map(({ m, i }) => { const nm = i.name, w = (100 * i.w) / (i.n || 1), b = (100 * i.b) / (i.n || 1); return h("tr", { onclick: () => play(m.san), title: `${Math.round(w)} % / ${Math.round(100 - w - b)} % / ${Math.round(b)} %` }, h("td", h("button.link", san(m.san)), nm && nm[1] !== n?.[1] ? h("small", nm[1].startsWith(n?.[1] ?? "·") ? nm[1].slice(n[1].length).replace(/^[\s:,]+/, "") : nm[1]) : null), h("td", i.n ? fmt((100 * i.n) / tot, i.n / tot < 0.1 ? 1 : 0) + " %" : "—"), h("td", i.n >= 10 ? h("span.wdb", { style: { "--w": w, "--b": b } }, h("i"), h("u"), h("s")) : h("small", "trop peu de parties"))); }))) : h("p.sub", "Fin de la théorie connue."));
     const l = await analyst().get(fen, "normal"); if (alive && l?.length && fen === c.fen()) { bar.set(whiteScore(l, fen)); board.arrows([[l[0].uci.slice(0, 2), l[0].uci.slice(2, 4)]]); }
   }
   draw();

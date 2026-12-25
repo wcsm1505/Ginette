@@ -38,8 +38,9 @@ export function verdictCard(el, v, { ply, who, actions = [], opening } = {}) {
   const c = CLASSES[v.kind];
   swap(el, h("div.verdict", { style: { "--c": c.color } }, h("span.vb", { html: badgeSvg(v.kind) }),
     h("div.vt", h("h3", h("span.mv", moveLabel(ply, v.san)), " ", c.label.toLowerCase()), who ? h("small", who) : null,
-      v.text.map((t) => h("p", t)), v.best && (isError(v.kind) || v.kind === "inaccuracy") && v.best.line ? h("p.line", "Suite : ", v.best.line) : null,
-      actions.length ? h("div.row", actions.map(([l, f, k]) => h("button.small" + (k ?? ""), { onclick: f }, l))) : null)));
+      v.text.length ? h("p", v.text[0]) : null, v.text.length > 1 ? h("p", v.text.slice(1).join(" ")) : null,
+      actions.length ? h("div.row", actions.map(([l, f, k]) => h("button.small" + (k ?? ""), { onclick: f }, l))) : null,
+      v.best && (isError(v.kind) || v.kind === "inaccuracy") && v.best.line ? h("p.line", "Meilleure suite : ", v.best.line) : null)));
 }
 export function moveList(onPick) {
   const el = h("ol.moves", { tabindex: 0, "aria-label": "Coups de la partie" });

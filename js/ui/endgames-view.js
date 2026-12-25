@@ -30,7 +30,9 @@ function play(root, g) {
     const t = ++gen; board.clearBadges(); board.arrows([]); track.push(m.san); moveSound(m); count++; draw(); const c = track.chess, i = track.ply - 1;
     if (c.isCheckmate()) return end(true, "Échec et mat."); if (c.isGameOver()) return end(g.goal === "draw", c.isStalemate() ? "Pat : la partie est nulle." : "Partie nulle.");
     const v = await track.verdict(i); if (!alive || t !== gen || !v) return;
-    const p = winPct(v.score), lost = g.goal === "win" ? p < 72 && v.winBefore >= 72 : p < 25 && v.winBefore >= 25, kind = lost ? "blunder" : v.loss > 5 ? v.kind : v.isBest ? "best" : "good"; board.badge(v.to, kind);
+    const p = winPct(v.score), 
+      // Une nulle théorique est évaluée près de 0 ; les mats élémentaires valent au moins +2 même à faible profondeur.
+      lost = g.goal === "win" ? p < 60 && v.winBefore >= 60 : p < 25 && v.winBefore >= 25, kind = lost ? "blunder" : v.loss > 5 ? v.kind : v.isBest ? "best" : "good"; board.badge(v.to, kind);
     if (lost) { sound("blunder", 0.1); over = true; draw(); return verdictCard(card, { ...v, kind: "blunder", text: [g.goal === "win" ? "Le gain théorique a disparu : la position est maintenant nulle." : "La nulle a disparu : la position est maintenant perdue.", ...(v.best ? [`${san(v.best.san)} conservait ${g.goal === "win" ? "le gain" : "la nulle"}.`] : [])] }, { ply: i, actions: [["Reprendre ce coup", () => { gen++; over = false; track.pop(1); count--; board.clearBadges(); swap(card); draw(); }, ".primary"]] }); }
     if (g.goal === "draw" && count >= g.max) return end(true, "La nulle est tenue.");
     const l = await track.lines(track.ply); if (!alive || t !== gen || !l?.length) return; await new Promise((r) => setTimeout(r, 350)); if (!alive || t !== gen) return;

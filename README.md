@@ -2,7 +2,7 @@
 
 Application pour progresser aux échecs, sur iPhone et dans un navigateur : 22 adversaires placés sur une échelle Elo mesurée, coups notés en direct, cours d'ouvertures, tactique et finales. Tout est calculé sur l'appareil.
 
-**Version web :** https://wcsm1505.github.io/ginette/
+**Version web :** https://wcsm1505.github.io/Ginette/
 
 ## Ce qu'elle contient
 
@@ -16,7 +16,7 @@ Application pour progresser aux échecs, sur iPhone et dans un navigateur : 22 a
 ## Installer sur iPhone
 
 1. **Sans ordinateur** : ouvrir la version web dans Safari, bouton Partager, puis « Sur l'écran d'accueil ». Icône, plein écran et fonctionnement hors connexion.
-2. **Application Swift, gratuite, avec un PC Windows ou un Mac** : télécharger [`Ginette.ipa`](https://github.com/wcsm1505/ginette/releases/download/iphone/Ginette.ipa), puis l'installer avec [Sideloadly](https://sideloadly.io) et un identifiant Apple. Avec un compte gratuit, Apple impose de la réinstaller tous les 7 jours.
+2. **Application Swift, gratuite, avec un PC Windows ou un Mac** : télécharger [`Ginette.ipa`](https://github.com/wcsm1505/Ginette/releases/download/iphone/Ginette.ipa), puis l'installer avec [Sideloadly](https://sideloadly.io) et un identifiant Apple. Avec un compte gratuit, Apple impose de la réinstaller tous les 7 jours.
 3. **Application Swift, par TestFlight** : nécessite un compte Apple Developer (99 $ par an).
 
 L'application iPhone ajoute les vibrations et une sauvegarde dans un fichier. Elle est compilée et testée dans un simulateur à chaque modification ([`iphone.yml`](.github/workflows/iphone.yml)).

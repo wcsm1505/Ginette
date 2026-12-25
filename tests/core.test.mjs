@@ -89,3 +89,8 @@ test("personnage : suit son répertoire et ne joue que des coups légaux", () =>
   assert.equal(pickMove({ white: ["e4 e5"], bookRate: 1 }, { legal, us: "w", history: [] }).san, "e4");
   for (let i = 0; i < 50; i++) assert.ok(legal.includes(pickMove({ noise: 1 }, { legal, us: "w", history: [] })));
 });
+test("tactique : aucune position de partie réelle ne fait échouer la détection de motifs", async () => {
+  // Parties aléatoires : elles contiennent échecs, promotions et rois exposés.
+  const { hanging, motifs, sacrificeValue } = await import("../js/core/tactics.js"); let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let g = 0; g < 40; g++) { const c = new Chess(); while (!c.isGameOver() && c.history().length < 160) { const ms = c.moves({ verbose: true }), f = ms.filter((m) => m.captured || m.san.includes("+") || m.promotion), pool = f.length && rnd() < 0.5 ? f : ms, m = pool[Math.floor(rnd() * pool.length)], before = c.fen(); c.move(m); motifs(c.fen(), m); sacrificeValue(before, m, c.fen()); for (const h of hanging(c.fen(), m.color)) assert.equal(c.get(h.square).color, m.color); assert.equal(c.fen(), m.after); } }
+});

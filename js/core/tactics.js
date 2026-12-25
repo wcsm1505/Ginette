@@ -12,31 +12,36 @@ export function withTurn(fen, color) {
   try { return new Chess(f.join(" ")); } catch { return null; }
 }
 
+// Captures légales, par le générateur interne de chess.js (sans notation, donc beaucoup plus rapide).
+// Le trait étant parfois inversé artificiellement, un roi peut être « prenable » : ces coups sont exclus.
+const name = (i) => "abcdefgh"[i & 15] + (8 - (i >> 4));
+const captures = (chess) => chess._moves({ legal: true }).filter((m) => m.captured && m.captured !== "k");
+
 /**
- * Gain matériel maximal du camp au trait sur la case `sq` (évaluation statique des échanges).
+ * Gain matériel maximal du camp au trait sur la case `to` (évaluation statique des échanges).
  * On joue réellement les captures légales : les clouages sont donc pris en compte.
  */
-export function see(chess, sq) {
-  const caps = chess.moves({ verbose: true }).filter((m) => m.to === sq && m.captured);
+function exchange(chess, to) {
+  const caps = captures(chess).filter((m) => m.to === to);
   if (!caps.length) return 0;
-  const m = caps.reduce((a, b) => (VALUE[b.piece] < VALUE[a.piece] || (VALUE[b.piece] === VALUE[a.piece] && (b.promotion === "q")) ? b : a));
+  const m = caps.reduce((a, b) => (VALUE[b.piece] < VALUE[a.piece] || (VALUE[b.piece] === VALUE[a.piece] && b.promotion === "q") ? b : a));
   const gain = VALUE[m.captured] + (m.promotion ? VALUE[m.promotion] - 1 : 0);
-  chess.move(m);
-  const reply = see(chess, sq);
-  chess.undo();
+  chess._makeMove(m);
+  const reply = exchange(chess, to);
+  chess._undoMove();
   return Math.max(0, gain - reply);
 }
+
+export const see = (chess, sq) => exchange(chess, sq.charCodeAt(0) - 97 + (8 - sq[1]) * 16);
 
 /** Pièces de `color` que l'adversaire peut gagner par échanges : [{ square, type, loss }], perte décroissante. */
 export function hanging(fen, color) {
   const c = withTurn(fen, other(color));
   if (!c) return [];
-  const targets = new Set(c.moves({ verbose: true }).filter((m) => m.captured).map((m) => m.to)), out = [];
-  for (const sq of targets) {
-    const p = c.get(sq);
-    if (!p || p.color !== color) continue;
-    const loss = see(c, sq);
-    if (loss > 0) out.push({ square: sq, type: p.type, loss });
+  const out = [];
+  for (const [to, type] of new Map(captures(c).filter((m) => !(m.flags & 8)).map((m) => [m.to, m.captured]))) {
+    const loss = exchange(c, to);
+    if (loss > 0) out.push({ square: name(to), type, loss });
   }
   return out.sort((a, b) => b.loss - a.loss);
 }

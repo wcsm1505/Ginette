@@ -74,5 +74,5 @@ export function nameFr(en) {
   const [head, ...tail] = fam.split(", ");
   let out = FAMILY[head] ?? part(head).replace(/^./, (c) => c.toUpperCase());
   const parts = [...tail, ...(rest ? rest.split(", ") : [])].map(part);
-  return parts.length ? out + " : " + parts.join(", ") : out;
+  return parts.length ? out + "\u00a0: " + parts.join(", ") : out;
 }

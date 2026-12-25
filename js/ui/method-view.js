@@ -25,5 +25,5 @@ export function methodView(root) {
       h("li", "Le temps d'étude sérieuse seul est le meilleur prédicteur du niveau aux échecs parmi les activités mesurées. ", a("https://doi.org/10.1002/acp.1106", "Charness et al., 2005")),
       h("li", "Répartir les révisions dans le temps retient mieux que les masser : les lignes et tes erreurs reviennent à intervalles croissants. ", a("https://doi.org/10.1037/0033-2909.132.3.354", "Cepeda et al., 2006")),
       h("li", "Travailler ses propres erreurs suppose de les connaître : chaque partie est donc analysée en entier."))),
-    h("section.panel", h("h2", "Logiciels et licences"), h("p", "Application sous licence GPL-3.0. Stockfish (GPL-3.0), Chessground (GPL-3.0), Maia (GPL-3.0), chess.js (BSD-2-Clause), police Archivo (OFL). Aucune donnée n'est envoyée : tout est calculé et conservé sur l'appareil."), h("p.sub", a("https://github.com/wcsm1505/ginette", "Code source"))));
+    h("section.panel", h("h2", "Logiciels et licences"), h("p", "Application sous licence GPL-3.0. Stockfish (GPL-3.0), Chessground (GPL-3.0), Maia (GPL-3.0), chess.js (BSD-2-Clause), police Archivo (OFL). Aucune donnée n'est envoyée : tout est calculé et conservé sur l'appareil."), h("p.sub", a("https://github.com/wcsm1505/Ginette", "Code source"))));
 }
