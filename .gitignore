@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+build/
+build-test/
+sortie/
+captures/
+*.xcresult
+ios/*.xcodeproj/
+ios/Ginette/Info.plist

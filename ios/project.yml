@@ -1,0 +1,58 @@
+# Projet Xcode, généré par XcodeGen : xcodegen generate --spec ios/project.yml
+name: Ginette
+options:
+  bundleIdPrefix: io.github.wcsm1505
+  deploymentTarget: { iOS: "16.4" }
+  developmentLanguage: fr
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+targets:
+  Ginette:
+    type: application
+    platform: iOS
+    sources: [Ginette]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.wcsm1505.ginette
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: Ginette/Info.plist
+      properties:
+        CFBundleDisplayName: Ginette
+        CFBundleDevelopmentRegion: fr
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: { UIColorName: Fond }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
+        LSApplicationCategoryType: public.app-category.board-games
+        ITSAppUsesNonExemptEncryption: false
+    postBuildScripts:
+      - name: Copier l'application web
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/web"
+          mkdir -p "$DEST"
+          for d in css js data vendor icons; do rsync -a --delete "$SRCROOT/../$d" "$DEST/"; done
+          cp "$SRCROOT/../index.html" "$DEST/"
+  GinetteUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [GinetteUITests]
+    dependencies: [{ target: Ginette }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.wcsm1505.ginette.uitests
+schemes:
+  Ginette:
+    build: { targets: { Ginette: all } }
+    test: { targets: [GinetteUITests] }

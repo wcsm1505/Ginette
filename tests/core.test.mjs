@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Chess } from "../vendor/chess.js";
+import { Engine } from "../tools/uci.mjs";
+import { judge } from "../js/core/judge.js";
+import { see, hanging, sacrificeValue, motifs, material } from "../js/core/tactics.js";
+import { winPct, moveAccuracy, formatScore, gameAccuracy } from "../js/core/evaluation.js";
+import { review, isDue } from "../js/core/srs.js";
+import { update } from "../js/core/elo.js";
+import { pickMove } from "../js/core/opponent.js";
+import { san, setFrench, numbered } from "../js/core/notation.js";
+
+const engine = new Engine(32);
+test.after(() => engine.quit());
+const play = (s) => { const c = new Chess(); for (const m of s.split(" ").filter(Boolean)) c.move(m); return c.fen(); };
+async function verdict(fen, mv, extra = {}) {
+  const c = new Chess(fen), before = await engine.analyse(fen, "depth 14", 3);
+  c.move(mv);
+  const after = c.isGameOver() ? [] : await engine.analyse(c.fen(), "depth 14", 1);
+  return judge({ fenBefore: fen, san: mv, before, after, inBook: false, ...extra });
+}
+
+test("formules : égalité = 50 %, symétrie, précision décroissante", () => {
+  assert.equal(winPct({ cp: 0 }), 50);
+  assert.ok(Math.abs(winPct({ cp: 100 }) + winPct({ cp: -100 }) - 100) < 1e-9);
+  assert.equal(winPct({ mate: 3 }), 100);
+  assert.ok(moveAccuracy(0) > 99.9 && Math.abs(moveAccuracy(10) - 64) < 1.5 && Math.abs(moveAccuracy(20) - 40) < 1.5);
+  assert.equal(formatScore({ cp: 34 }), "+0,3");
+  assert.equal(formatScore({ mate: 2 }, false), "−M2");
+  assert.ok(gameAccuracy([100, 100, 0]) < 60);
+});
+test("échanges statiques et pièces en prise", () => {
+  const fen = "4k3/8/3p4/4n3/8/5N2/8/4K3 w - - 0 1"; // Cxe5 dxe5 : égal
+  assert.equal(see(new Chess(fen), "e5"), 0);
+  assert.equal(see(new Chess("4k3/8/8/4n3/8/5N2/8/4K3 w - - 0 1"), "e5"), 3);
+  assert.deepEqual(hanging("4k3/8/8/4n3/8/5N2/8/4K3 w - - 0 1", "b").map((h) => h.square), ["e5"]);
+  assert.deepEqual(material("4k3/8/8/4n3/8/5N2/8/4K3 w - - 0 1"), { w: 3, b: 3 });
+});
+test("fourchette détectée : Cc7+ attaque roi et tour", () => {
+  const c = new Chess("r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1"), m = c.move("Nc7+");
+  assert.equal(motifs(c.fen(), m).fork.length, 2);
+});
+test("clouage détecté : Fb5 cloue le cavalier c6 sur le roi", () => {
+  const c = new Chess(play("e4 e5 Nf3 Nc6")); c.remove("d7"); const m = c.move("Bb5");
+  assert.equal(motifs(c.fen(), m).pin?.pinned.square, "c6");
+});
+test("gaffe : laisser la dame en prise", async () => {
+  const v = await verdict(play("e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5"), "Qxd5");
+  assert.equal(v.kind, "blunder"); assert.ok(v.best); assert.match(v.text.join(" "), /gagnent \d+ points/);
+});
+test("gaffe : permettre le mat du berger", async () => {
+  const v = await verdict(play("e4 e5 Bc4 Nc6 Qh5"), "Nf6");
+  assert.equal(v.kind, "blunder"); assert.match(v.text.join(" "), /mat en 1/);
+});
+test("coup brillant : mat de Legal (Cxe5 offre la dame)", async () => {
+  const v = await verdict(play("e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6"), "Nxe5");
+  assert.equal(v.kind, "brilliant", JSON.stringify(v));
+});
+test("coup brillant : sacrifice de dame, mat à l'étouffée", async () => {
+  const v = await verdict("r5rk/5Npp/8/8/2Q5/8/5PPP/6K1 w - - 0 1".replace("r5rk/5Npp", "5r1k/6pp").replace("8/8/2Q5", "7N/8/2Q5"), "Qg8+");
+  assert.equal(v.kind, "brilliant", JSON.stringify(v));
+});
+test("une simple prise de pièce n'est ni brillante ni « très bonne »", async () => {
+  const v = await verdict("4k3/pppp1ppp/8/4n3/8/5N2/PPPP1PPP/4K3 w - - 0 1", "Nxe5");
+  assert.equal(v.kind, "best");
+});
+test("mat en un : meilleur coup ; occasion non saisie signalée", async () => {
+  const fen = play("e4 e5 Bc4 Nc6 Qh5 Nf6");
+  assert.ok(["best", "great"].includes((await verdict(fen, "Qxf7#")).kind));
+  const v = await verdict(fen, "Qd1", { prevLoss: 60 });
+  assert.ok(["miss", "mistake", "blunder"].includes(v.kind)); assert.match(v.text.join(" "), /mat immédiatement/);
+});
+test("coup théorique et coup forcé", async () => {
+  assert.equal((await verdict(play("e4 e5"), "Nf3", { inBook: true })).kind, "book");
+  assert.equal((await verdict("7k/8/8/8/8/8/6q1/7K w - - 0 1", "Kxg2")).kind, "forced");
+});
+test("répétition espacée : succès éloigne, échec ramène", () => {
+  let c = review(null, true, 0); assert.equal(c.box, 1); c = review(c, true, 0); assert.ok(c.due > 2 * 864e5);
+  assert.ok(isDue(review(c, false, 0), 1));
+});
+test("Elo : gagner contre plus fort rapporte plus", () => {
+  assert.ok(update(1000, 1400, 1, 50) - 1000 > update(1000, 600, 1, 50) - 1000);
+});
+test("notation française", () => {
+  setFrench(true); assert.equal(san("Nbxd2+"), "Cbxd2+"); assert.equal(san("bxa8=Q#"), "bxa8=D#"); assert.equal(numbered(["Nf3", "Nc6"], 2), "2. Cf3 Cc6"); assert.equal(numbered(["Nc6"], 3), "2… Cc6");
+});
+test("personnage : suit son répertoire et ne joue que des coups légaux", () => {
+  const c = new Chess(), legal = c.moves({ verbose: true });
+  assert.equal(pickMove({ white: ["e4 e5"], bookRate: 1 }, { legal, us: "w", history: [] }).san, "e4");
+  for (let i = 0; i < 50; i++) assert.ok(legal.includes(pickMove({ noise: 1 }, { legal, us: "w", history: [] })));
+});

@@ -1,0 +1,16 @@
+{
+  "name": "Ginette",
+  "short_name": "Ginette",
+  "lang": "fr",
+  "description": "S'entraîner aux échecs : 22 adversaires, coups notés en direct, ouvertures, tactique et finales.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f4",
+  "theme_color": "#f3f5f4",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
