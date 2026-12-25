@@ -1,5 +1,6 @@
 // Tournoi automatique entre personnages. Ajoute les résultats dans un fichier ndjson.
-//   node tools/calibrate.mjs play <sortie.ndjson> <secondes> [processus]
+//   node tools/calibrate.mjs play <sortie.ndjson> <secondes> [processus] [premier] [dernier]
+//     premier et dernier (identifiants) limitent le tirage à une partie de l'échelle, pour resserrer ses intervalles.
 //   node tools/calibrate.mjs fit <resultats.ndjson>      -> écrit data/calibration.js
 import fs from "node:fs";
 import zlib from "node:zlib";
@@ -12,18 +13,19 @@ import { CHARACTERS } from "../js/core/characters.js";
 import { pickMove } from "../js/core/opponent.js";
 import { Engine } from "./uci.mjs";
 
-const [mode, file, secs, procs] = process.argv.slice(2);
+const [mode, file, secs, procs, first, last] = process.argv.slice(2);
 const N = CHARACTERS.length;
 const ANCHOR = { karim: 800, lucie: 936, aicha: 1223, hugo: 1446 };
 
 if (mode === "worker") {
   const nets = new Map(), engine = new Engine(16);
   const net = (l) => nets.get(l) ?? (nets.set(l, new MaiaNet(new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`../vendor/maia/maia-${l}.pb.gz`, import.meta.url)))))), nets.get(l));
-  const end = Date.now() + secs * 1000;
+  const end = Date.now() + secs * 1000, rank = (id) => CHARACTERS.findIndex((c) => c.id === id), lo = first ? rank(first) : 0, hi = last ? rank(last) : N - 1;
+  if (lo < 0 || hi <= lo) throw new Error("intervalle de personnages invalide");
   while (Date.now() < end) {
     // Appariements proches : écart de rang 1 à 3.
     // (les extrémités de l'échelle sont tirées un peu plus souvent, faute de voisins).
-    const i = Math.max(0, Math.min(N - 2, Math.floor(Math.random() * (N + 2)) - 2)), j = Math.min(N - 1, i + 1 + Math.floor(Math.random() * 3));
+    const i = lo + Math.max(0, Math.min(hi - lo - 1, Math.floor(Math.random() * (hi - lo + 3)) - 2)), j = Math.min(hi, i + 1 + Math.floor(Math.random() * 3));
     const [w, b] = Math.random() < 0.5 ? [i, j] : [j, i];
     const c = new Chess(), fens = [c.fen()], hist = [];
     while (!c.isGameOver() && hist.length < 240) {
@@ -46,7 +48,7 @@ if (mode === "worker") {
 }
 
 if (mode === "play") {
-  for (let k = 0; k < (procs ?? 4); k++) fork(fileURLToPath(import.meta.url), ["worker", file, secs]);
+  for (let k = 0; k < (procs ?? 4); k++) fork(fileURLToPath(import.meta.url), ["worker", file, secs, "1", first, last].filter((x) => x !== undefined));
 }
 
 if (mode === "fit") {

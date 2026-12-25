@@ -1,113 +1,113 @@
 // Généré par tools/measure.mjs : précision moyenne (%) et nombre de coups par gaffe, sur les parties du tournoi.
 export const MEASURED = {
  "moka": {
-  "acc": 43,
+  "acc": 48,
   "blunderEvery": 2,
-  "moves": 70
+  "moves": 247
  },
  "leo": {
-  "acc": 61,
-  "blunderEvery": 3,
-  "moves": 80
+  "acc": 65,
+  "blunderEvery": 4,
+  "moves": 251
  },
  "zoe": {
-  "acc": 59,
-  "blunderEvery": 3,
-  "moves": 73
+  "acc": 69,
+  "blunderEvery": 5,
+  "moves": 241
  },
  "gaspard": {
-  "acc": 67,
+  "acc": 68,
   "blunderEvery": 4,
-  "moves": 77
+  "moves": 237
  },
  "odette": {
-  "acc": 77,
-  "blunderEvery": 9,
-  "moves": 77
+  "acc": 73,
+  "blunderEvery": 6,
+  "moves": 244
  },
  "karim": {
-  "acc": 76,
-  "blunderEvery": 7,
-  "moves": 78
+  "acc": 77,
+  "blunderEvery": 9,
+  "moves": 237
  },
  "lucie": {
-  "acc": 74,
-  "blunderEvery": 6,
-  "moves": 77
+  "acc": 76,
+  "blunderEvery": 7,
+  "moves": 245
  },
  "tom": {
-  "acc": 80,
-  "blunderEvery": 8,
-  "moves": 76
+  "acc": 79,
+  "blunderEvery": 10,
+  "moves": 241
  },
  "aicha": {
-  "acc": 72,
-  "blunderEvery": 5,
-  "moves": 74
+  "acc": 77,
+  "blunderEvery": 8,
+  "moves": 245
  },
  "hugo": {
-  "acc": 86,
-  "blunderEvery": 15,
-  "moves": 73
+  "acc": 83,
+  "blunderEvery": 11,
+  "moves": 242
  },
  "mei": {
-  "acc": 85,
-  "blunderEvery": 21,
-  "moves": 82
+  "acc": 87,
+  "blunderEvery": 28,
+  "moves": 252
  },
  "sacha": {
-  "acc": 72,
-  "blunderEvery": 5,
-  "moves": 79
+  "acc": 83,
+  "blunderEvery": 11,
+  "moves": 235
  },
  "ravi": {
   "acc": 88,
-  "blunderEvery": 19,
-  "moves": 75
+  "blunderEvery": 27,
+  "moves": 247
  },
  "clara": {
-  "acc": 88,
-  "blunderEvery": 77,
-  "moves": 77
+  "acc": 87,
+  "blunderEvery": 34,
+  "moves": 239
  },
  "diego": {
-  "acc": 91,
-  "blunderEvery": null,
-  "moves": 75
+  "acc": 86,
+  "blunderEvery": 25,
+  "moves": 247
  },
  "nadia": {
-  "acc": 93,
-  "blunderEvery": 81,
-  "moves": 81
+  "acc": 89,
+  "blunderEvery": 50,
+  "moves": 248
  },
  "viktor": {
-  "acc": 89,
-  "blunderEvery": 70,
-  "moves": 70
+  "acc": 91,
+  "blunderEvery": 40,
+  "moves": 238
  },
  "ingrid": {
-  "acc": 92,
-  "blunderEvery": 37,
-  "moves": 74
+  "acc": 91,
+  "blunderEvery": 81,
+  "moves": 243
  },
  "samuel": {
-  "acc": 92,
-  "blunderEvery": null,
-  "moves": 73
- },
- "anouk": {
   "acc": 94,
   "blunderEvery": null,
-  "moves": 77
+  "moves": 244
+ },
+ "anouk": {
+  "acc": 95,
+  "blunderEvery": null,
+  "moves": 249
  },
  "ousmane": {
-  "acc": 97,
-  "blunderEvery": 74,
-  "moves": 74
+  "acc": 96,
+  "blunderEvery": null,
+  "moves": 247
  },
  "athena": {
   "acc": 98,
   "blunderEvery": null,
-  "moves": 72
+  "moves": 234
  }
 };

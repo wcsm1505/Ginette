@@ -32,8 +32,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: captures, path: captures, if-no-files-found: ignore }
-      - name: Publier l'application
+      - name: Publier les captures du simulateur
+        if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view iphone >/dev/null 2>&1 || gh release create iphone --title "Ginette pour iPhone" --notes "Application iPhone non signée. Installation : voir le README." --latest
-          gh release upload iphone sortie/Ginette.ipa --clobber
+          if [ -d captures ]; then (cd captures && zip -qr ../captures-simulateur.zip .); gh release upload iphone captures-simulateur.zip --clobber; fi
+      - name: Publier l'application
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release upload iphone sortie/Ginette.ipa --clobber

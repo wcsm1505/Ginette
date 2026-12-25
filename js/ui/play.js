@@ -36,7 +36,7 @@ export function playView(root, param) {
       h("button.primary.big", { onclick: start }, "Jouer contre " + sel.name),
       h("label.switch", h("input", { type: "checkbox", checked: S.settings.live, onchange: (ev) => { S.settings.live = ev.target.checked; save(); } }), h("span", h("b", "Indicateurs en direct"), h("small", "Chaque coup est noté sur l'échiquier. Sans eux, l'analyse arrive après la partie."))),
       h("dl.facts",
-        m ? [h("div", h("dt", "Précision"), h("dd", pct1(m.acc))), h("div", h("dt", "Une gaffe tous les"), h("dd", m.blunderEvery ? plural(m.blunderEvery, "coup") : "—"))] : null,
+        m ? [h("div", h("dt", "Précision"), h("dd", pct1(m.acc))), m.blunderEvery ? h("div", h("dt", "Une gaffe tous les"), h("dd", plural(m.blunderEvery, "coup"))) : h("div", h("dt", "Gaffes"), h("dd", `0 en ${plural(m.moves, "coup")}`))] : null,
         h("div", h("dt", "Ton espérance de score"), h("dd", Math.round(e * 100) + " %")), h("div", h("dt", "Ton bilan"), h("dd", versusText(sel.id))),
         rep.w.length ? h("div", h("dt", "Avec les Blancs"), h("dd", rep.w.join(", "))) : null, rep.b.length ? h("div", h("dt", "Avec les Noirs"), h("dd", rep.b.join(", "))) : null)));
   }
