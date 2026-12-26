@@ -15,7 +15,7 @@ const LEVEL = ["", "Essentiel", "Utile", "Avancé"], goalText = (g) => (g.goal =
 
 export function endgamesView(root, id) {
   const g = ENDGAMES.find((x) => x.id === id); if (g) return play(root, g);
-  root.append(pageHead("Finales", "Des positions dont le résultat est connu. Tu dois l'obtenir contre Stockfish, qui joue les meilleurs coups."),
+  root.append(pageHead("Finales", "Des positions dont le résultat est connu. Tu dois l'obtenir contre Stockfish, qui joue les meilleurs coups.", { piece: "king" }),
     h("div.lessons", ENDGAMES.map((g) => h("button.lesson", { onclick: () => go("finales", g.id) }, mini(g.fen, g.side), h("span.lt", h("b", g.name), h("span.sub", `${LEVEL[g.level]} · ${goalText(g)}`), h("span.desc", g.text[0]), S.endgames[g.id] ? h("small.done", `Réussie ${S.endgames[g.id]} fois`) : null)))));
 }
 function play(root, g) {

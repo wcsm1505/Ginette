@@ -19,3 +19,16 @@ test("chaque personnage a un Elo mesuré, et la liste est croissante aux incerti
   const e = CHARACTERS.map((c) => { assert.ok(CALIBRATION.elo[c.id], c.id); assert.ok(MEASURED[c.id], c.id); return CALIBRATION.elo[c.id]; });
   for (let i = 1; i < e.length; i++) assert.ok(e[i][0] >= e[i - 1][0] - Math.hypot(e[i][1], e[i - 1][1]), `${CHARACTERS[i - 1].id} ${e[i - 1]} > ${CHARACTERS[i].id} ${e[i]}`);
 });
+
+test("couleurs d'ambiance : texte noir sur l'aplat clair et blanc sur le bandeau foncé, contraste d'au moins 4,5", async () => {
+  const fs = await import("node:fs"), src = fs.readFileSync(new URL("../js/ui/tint.js", import.meta.url), "utf8"), bg = fs.readFileSync(new URL("../js/ui/avatars.js", import.meta.url), "utf8").match(/const BG = (\{.*?\});/)[1];
+  const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0), ct = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const tints = [...src.matchAll(/(\w+): \{ hue: "(#\w{6})", deep: "(#\w{6})" \}/g)]; assert.equal(tints.length, 11);
+  for (const [, n, hue, deep] of tints) { assert.ok(ct(hue, "#13191b") >= 4.5, `${n} clair ${ct(hue, "#13191b")}`); assert.ok(ct(deep, "#ffffff") >= 4.5, `${n} foncé ${ct(deep, "#ffffff")}`); assert.ok(bg.includes(`${n}: "${hue}"`), `${n} : portrait et aplat de couleurs différentes`); }
+});
+
+test("chaque personnage a une catégorie de niveau, même avec un Elo négatif", async () => {
+  const { band } = await import("../js/core/elo.js");
+  for (const c of CHARACTERS) assert.equal(typeof band(CALIBRATION.elo[c.id][0]), "string", c.id);
+  assert.equal(band(-500), "Découverte"); assert.equal(band(9999), "Élite mondiale");
+});

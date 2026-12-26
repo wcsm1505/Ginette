@@ -19,7 +19,7 @@ export const resultText = (g) => (g.res === undefined ? "" : g.res === 1 ? "Vict
 export function reviewView(root, id) {
   const g = S.games.find((x) => x.id === id) ?? S.games[0];
   if (!g) return importPanel(root);
-  const ch = characterById(g.opp), me = g.color ?? "w", opp = me === "w" ? "b" : "w", names = g.color ? { [me]: "Toi", [opp]: ch?.name ?? "Adversaire" } : { w: g.white ?? "Blancs", b: g.black ?? "Noirs" };
+  const ch = characterById(g.opp), me = g.color ?? "w", opp = me === "w" ? "b" : "w", names = g.color ? { [me]: "Toi", [opp]: ch?.name ?? ((opp === "w" ? g.white : g.black) || "Adversaire") } : { w: g.white ?? "Blancs", b: g.black ?? "Noirs" };
   const track = Track.from(g.moves, S.settings.level), N = track.ply; let alive = true, at = 0, line = null;
   const board = new Board({ orientation: me }), bar = evalBar(); bar.flip(me);
   const top = strip({ id: g.color ? g.opp : "x", name: names[opp], sub: ch ? String(eloOf(ch)) : "" }), bottom = strip({ id: "me", name: names[me] });
@@ -27,7 +27,7 @@ export function reviewView(root, id) {
   const values = Array(N + 1).fill(null); values[0] = 52;
   const graph = winGraph({ values, marks: () => track.verdicts.map((v, i) => v && (isError(v.kind) || v.kind === "brilliant" || v.kind === "great") && { i: i + 1, color: CLASSES[v.kind].color }).filter(Boolean), label: (i) => (i ? moveLabel(i - 1, track.moves[i - 1].san) : "Départ"), onPick: goTo });
   const nav = h("div.tools", iconBtn("first", "Début", () => goTo(0)), iconBtn("prev", "Précédent", () => goTo(at - 1)), iconBtn("next", "Suivant", () => goTo(at + 1)), iconBtn("last", "Fin", () => goTo(N)), iconBtn("flip", "Tourner", () => { board.flip(); bar.flip(board.orientation); }));
-  root.append(h("section.game.review", h("div.col-board", top.el, h("div.board-row", bar.el, h("div.holder", board.el)), bottom.el, nav), h("aside.col-side", h("div.result", h("h2", g.color ? `${resultText(g)} contre ${ch?.name ?? "—"}` : `${names.w} – ${names.b}`), g.why ? h("p", `${g.why}. ${new Date(g.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`) : null), status, graph.el, openEl, card, list.el, summary, h("div.row", h("button", { onclick: copyPgn }, "Copier le PGN"), h("button", { onclick: () => go("progres") }, "Toutes les parties")))));
+  root.append(h("section.game.review", h("div.col-board", top.el, h("div.board-row", bar.el, h("div.holder", board.el)), bottom.el, nav), h("aside.col-side", h("div.result", h("h2", g.color ? `${resultText(g)} contre ${names[opp]}` : `${names.w} – ${names.b}`), g.why ? h("p", `${g.why}. ${new Date(g.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`) : null), status, graph.el, openEl, card, list.el, summary, h("div.row", h("button", { onclick: copyPgn }, "Copier le PGN"), h("button", { onclick: () => go("progres") }, "Toutes les parties")))));
   document.body.classList.add("in-game");
   const keys = (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); goTo(at + d); } if (e.key === "Home") goTo(0); if (e.key === "End") goTo(N); };
   addEventListener("keydown", keys);

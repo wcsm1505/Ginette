@@ -59,7 +59,8 @@ export function moveList(onPick) {
   };
 }
 export const iconBtn = (icon, label, onclick, cls = "") => h("button.tool" + cls, { onclick, title: label }, svg(ICON[icon]), h("span", label));
-export const pageHead = (title, lead, ...extra) => h("header.page-head", h("h1", title), lead ? h("p.lead", lead) : null, extra);
+/** Bandeau coloré d'un écran : titre, phrase, et la silhouette d'une pièce liée au sujet. `back` : bouton de retour facultatif. */
+export const pageHead = (title, lead, { piece = "queen", back } = {}, ...extra) => h("header.page-head", h("span.deco", { "aria-hidden": "true" }, h(`piece.${piece}.black`)), back ?? null, h("h1", title), lead ? h("p.lead", lead) : null, extra);
 
 /** Échelle Elo graduée : personnages placés à leur niveau mesuré, curseur du joueur. */
 export function ruler(chars, { selected, onSelect, me }) {
@@ -67,17 +68,17 @@ export function ruler(chars, { selected, onSelect, me }) {
   const el = h("div.ruler-scroll", { tabindex: 0, role: "listbox", "aria-label": "Échelle des niveaux" }), inner = h("div.ruler"); el.append(inner);
   const btns = new Map();
   function layout() {
-    const px = Math.max(el.clientWidth > 800 ? 0 : 0.5, (el.clientWidth - 48) / (hi - lo)), x = (e) => 24 + (e - lo) * px, W = 48 + (hi - lo) * px; inner.style.width = W + "px"; inner.replaceChildren(); btns.clear();
+    const px = Math.max(el.clientWidth > 1100 ? 0 : 0.66, (el.clientWidth - 48) / (hi - lo)), x = (e) => 24 + (e - lo) * px, W = 48 + (hi - lo) * px; inner.style.width = W + "px"; inner.replaceChildren(); btns.clear();
     const lanes = [];
     [...chars].sort((a, b) => eloOf(a) - eloOf(b)).forEach((c) => {
-      const cx = x(eloOf(c)); let k = lanes.findIndex((r) => cx - r >= 54); if (k < 0) k = lanes.push(-1e9) - 1; lanes[k] = cx;
+      const cx = x(eloOf(c)); let k = lanes.findIndex((r) => cx - r >= 52); if (k < 0) k = lanes.push(-1e9) - 1; lanes[k] = cx;
       const b = h("button.peg", { role: "option", "aria-label": `${c.name}, ${eloOf(c)} Elo`, "aria-selected": String(c.id === selected), onclick: () => onSelect(c), style: { left: cx + "px", "--lane": k }, title: `${c.name} · ${eloOf(c)}` }, h("span.pic", { html: avatar(c.id, 46) }), h("span.stem"));
       btns.set(c.id, b); inner.append(b);
     });
     inner.style.setProperty("--lanes", lanes.length);
     const axis = h("div.axis");
     for (let e = Math.ceil(lo / 100) * 100; e <= hi; e += 100) axis.append(h("i" + (e % 500 === 0 ? ".maj" : ""), { style: { left: x(e) + "px" } }, e % 500 === 0 ? h("span", e) : null));
-    if (me) axis.append(h("div.me", { style: { left: x(me) + "px" } }, "toi ", h("b", me)));
+    if (me) axis.append(h("div.done-part", { style: { width: x(me) + "px" } }), h("div.me", { style: { left: x(me) + "px" } }, "toi ", h("b", me)));
     inner.append(axis);
   }
   const center = (id, smooth) => { const b = btns.get(id); if (b) el.scrollTo({ left: b.offsetLeft - el.clientWidth / 2, behavior: smooth ? "smooth" : "auto" }); };

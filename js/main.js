@@ -4,6 +4,7 @@ import { S } from "./ui/store.js";
 import { onRoute, route, go } from "./ui/router.js";
 import { applySettings, settingsDialog } from "./ui/settings.js";
 import { native } from "./ui/native.js";
+import { tintSection } from "./ui/tint.js";
 
 const TABS = [["jouer", "Jouer", "play"], ["ouvertures", "Ouvertures", "book"], ["tactique", "Tactique", "target"], ["finales", "Finales", "flag"], ["progres", "Progrès", "chart"]];
 const VIEWS = {
@@ -26,7 +27,7 @@ async function show() {
   for (const a of nav.children) a.toggleAttribute("aria-current", a.dataset.id === (PARENT[view] ?? view));
   try {
     const render = await VIEWS[view](); if (n !== seq) return;
-    main.replaceChildren(); main.className = "view-" + view; scrollTo(0, 0); cleanup = render(main, param) ?? null;
+    main.replaceChildren(); main.className = "view-" + view; tintSection(view); scrollTo(0, 0); cleanup = render(main, param) ?? null;
   } catch (e) {
     console.error(e); if (n === seq) swap(main, h("section.panel", h("h2", "Cet écran n'a pas pu s'ouvrir"), h("p", "Recharge la page. Si le problème continue, vérifie la connexion : le premier chargement en a besoin."), h("button.primary", { onclick: () => location.reload() }, "Recharger")));
   }

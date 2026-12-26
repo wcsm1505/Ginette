@@ -3,7 +3,8 @@ import { h, add, swap, dialog, toast, plural } from "./dom.js";
 import { S, save, tally } from "./store.js";
 import { Board } from "./board.js";
 import { sound, moveSound } from "./sound.js";
-import { avatar } from "./avatars.js";
+import { avatar, bust } from "./avatars.js";
+import { tintCharacter } from "./tint.js";
 import { CHARACTERS, characterById } from "../core/characters.js";
 import { CLASSES, isError } from "../core/classify.js";
 import { chooseMove, warm, cancelOpponent } from "../engine/opponent.js";
@@ -29,9 +30,8 @@ export function playView(root, param) {
   const card = h("section.fighter"), scale = ruler(CHARACTERS, { selected: sel.id, me: S.elo, onSelect: (c) => { sel = c; scale.select(c.id); draw(); sound("tick"); } });
   function draw() {
     const m = MEASURED[sel.id], e = expected(S.elo, eloOf(sel)), rep = repertoire(sel);
-    swap(card, h("div.portrait", { html: avatar(sel.id, 220) }), h("div.sheet-card",
-      h("div.name-line", h("h2", sel.name), h("span.elo", eloOf(sel), eloErr(sel) ? h("small", "± " + eloErr(sel)) : null)),
-      h("p.sub", `${sel.who} · ${band(eloOf(sel))}`), h("p", sel.bio),
+    tintCharacter(sel.id);
+    swap(card, h("div.hero", h("div.bust", { html: bust(sel.id) }), h("div.hero-text", h("h2", sel.name), h("span.elo", eloOf(sel), eloErr(sel) ? h("small", "± " + eloErr(sel)) : null), h("p.who-line", `${sel.who} · ${band(eloOf(sel))}`)), h("p.bio", sel.bio)), h("div.sheet-card",
       h("div.seg", { role: "radiogroup", "aria-label": "Ta couleur" }, [["w", "Blancs"], ["r", "Hasard"], ["b", "Noirs"]].map(([k, l]) => h("button", { role: "radio", "aria-checked": String(color === k), onclick: () => { color = k; draw(); } }, l))),
       h("button.primary.big", { onclick: start }, "Jouer contre " + sel.name),
       h("label.switch", h("input", { type: "checkbox", checked: S.settings.live, onchange: (ev) => { S.settings.live = ev.target.checked; save(); } }), h("span", h("b", "Indicateurs en direct"), h("small", "Chaque coup est noté sur l'échiquier. Sans eux, l'analyse arrive après la partie."))),
@@ -48,7 +48,7 @@ export function playView(root, param) {
   }
   draw();
   const s = suggested(), g = S.current, foe = g && characterById(g.opp);
-  add(root, [pageHead("Choisis ton adversaire", `${CHARACTERS.length} personnages, placés sur l'échelle Elo à leur niveau mesuré.`),
+  add(root, [pageHead("Choisis ton adversaire", `${CHARACTERS.length} personnages, à leur niveau mesuré.`, { piece: "knight" }),
     foe ? h("section.panel.resume", h("span.pic", { html: avatar(foe.id, 46) }), h("span", h("b", `Partie en cours contre ${foe.name}`), h("small", plural(Math.ceil(g.moves.length / 2), "coup") + (g.moves.length > 1 ? " joués" : " joué"))), h("button.primary", { onclick: () => go("jouer", "partie") }, "Reprendre")) : null,
     S.setup ? null : levelCard(() => go("jouer")), scale.el,
     s.id !== sel.id ? h("p.hint", "Adversaire conseillé pour ton niveau : ", h("button.link", { onclick: () => { sel = s; scale.select(s.id); draw(); } }, `${s.name} (${eloOf(s)})`)) : null, card]);
@@ -70,7 +70,7 @@ function gameView(root, g) {
   const card = h("div.verdict-slot", { "aria-live": "polite" }), openEl = h("p.opening"), list = moveList((p) => browse(p));
   const tools = h("div.tools", iconBtn("prev", "Menu", () => go("jouer"), ".quit"), iconBtn("bulb", "Indice", hint), iconBtn("undo", "Reprendre", takeback), iconBtn("flip", "Tourner", () => { board.flip(); bar.flip(board.orientation); }), iconBtn("flag", "Abandonner", resign));
   const el = h("section.game", h("div.col-board", top.el, h("div.board-row" + (g.live && S.settings.evalBar ? "" : ".nobar"), bar.el, h("div.holder", board.el)), bottom.el), h("aside.col-side", openEl, card, list.el, tools));
-  root.append(el); document.body.classList.add("in-game", "in-play");
+  root.append(el); document.body.classList.add("in-game", "in-play"); tintCharacter(ch.id);
   warm(ch); refresh(); if (track.ply) replayVerdicts(); else intro();
   const keys = (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "ArrowLeft") browse((view ?? track.ply) - 1); if (e.key === "ArrowRight") browse((view ?? track.ply) + 1); };
   addEventListener("keydown", keys);

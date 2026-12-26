@@ -28,7 +28,7 @@ export function openingsView(root, param) {
 }
 function index(root) {
   const n = due().length, groups = new Map(); for (const L of LESSONS) groups.set(L.family, [...(groups.get(L.family) ?? []), L]);
-  root.append(pageHead("Ouvertures", `${LESSONS.length} cours, ${LESSONS.reduce((a, L) => a + L.lines.length, 0)} lignes. Chaque coup enseigné a été contrôlé par Stockfish 19.`, h("div.row", n ? h("button.primary", { onclick: () => go("ouvertures", "revision") }, `Réviser ${plural(n, "ligne")}`) : null, h("button", { onclick: () => go("ouvertures", "explorateur") }, "Ouvrir l'explorateur"))));
+  root.append(pageHead("Ouvertures", `${LESSONS.length} cours, ${LESSONS.reduce((a, L) => a + L.lines.length, 0)} lignes. Chaque coup enseigné a été contrôlé par Stockfish 19.`, { piece: "pawn" }, h("div.row", n ? h("button.primary", { onclick: () => go("ouvertures", "revision") }, `Réviser ${plural(n, "ligne")}`) : null, h("button", { onclick: () => go("ouvertures", "explorateur") }, "Ouvrir l'explorateur"))));
   for (const [f, list] of groups) root.append(h("section.group", h("h2", f), h("div.lessons", list.map((L) => {
     const known = L.lines.filter((_, i) => (card(L, i)?.box ?? 0) >= 1).length, fen = parseLine(L.lines[f === "Bases" ? 3 : 0].pgn)[Math.min(5, 99)].fen;
     return h("button.lesson", { onclick: () => go("ouvertures", L.id) }, mini(fen, L.side), h("span.lt", h("b", L.name), h("span.sub", `${L.side === "w" ? "Avec les Blancs" : "Avec les Noirs"} · ${LEVEL[L.level]}`), h("span.desc", L.summary), h("span.meter", { style: { "--v": known / L.lines.length } }, h("i"), h("small", `${known} / ${L.lines.length} lignes sues`))));
@@ -41,7 +41,7 @@ export function mini(fen, side = "w") {
   return el;
 }
 function lesson(root, L) {
-  root.append(h("button.back", { onclick: () => go("ouvertures") }, svg(ICON.prev), "Ouvertures"), pageHead(L.name, L.summary),
+  root.append(pageHead(L.name, L.summary, { piece: "pawn", back: h("button.back", { onclick: () => go("ouvertures") }, svg(ICON.prev), "Ouvertures") }),
     h("div.two", h("section.panel", h("h2", "Plans et idées"), h("ul.ideas", L.ideas.map((t) => h("li", prose(t)))), h("p.sub", h("b", "Pour qui : "), L.why)),
       h("section.panel", h("h2", "Lignes"), h("ol.linelist", L.lines.map((v, i) => { const c = card(L, i), side = v.side ?? L.side, steps = parseLine(v.pgn);
         return h("li", h("div", h("b", v.name), h("span.sub", [v.trap ? "Piège" : null, side !== L.side ? `vu avec les ${side === "w" ? "Blancs" : "Noirs"}` : null, plural(Math.ceil(steps.length / 2), "coup"), c ? (isDue(c) ? "à réviser" : `sue, révision dans ${plural(Math.max(1, Math.ceil((c.due - Date.now()) / 864e5)), "jour")}`) : "nouvelle"].filter(Boolean).join(" · ")), h("span.line", numbered(steps.slice(0, 8).map((s) => s.san), 0), " …")),
