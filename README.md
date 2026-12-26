@@ -73,6 +73,6 @@ Code sous [GPL-3.0](LICENSE).
 | Noms d'ouvertures | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | CC0 |
 | Problèmes | [Base Lichess](https://database.lichess.org/#puzzles), via [ChessPuzzles](https://github.com/WesternIcelander/ChessPuzzles) | CC0 |
 | Parties humaines | [lichess-combined-puzzle-game-db](https://github.com/mcognetta/lichess-combined-puzzle-game-db) | CC0 |
-| Police | [Archivo](https://github.com/Omnibus-Type/Archivo) | OFL-1.1 |
+| Police | [Figtree](https://github.com/erikdkennedy/figtree) | OFL-1.1 |
 | Seuils de classement | [Chess.com](https://support.chess.com/en/articles/8572705) | |
 | Espérance de gain, précision | [Lichess](https://lichess.org/page/accuracy) | |

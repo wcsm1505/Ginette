@@ -15,7 +15,10 @@ export function h(sel, attrs, ...kids) {
   add(el, kids);
   return el;
 }
-export function add(el, kids) { for (const k of [kids].flat(9)) if (k !== null && k !== undefined && k !== false) el.append(k instanceof Node ? k : String(k)); return el; }
+// Typographie française : espace insécable avant « : ; ? ! % », pour qu'un signe ne parte jamais seul à la ligne.
+// Un champ de texte garde le contenu exact, car il sert à copier des données.
+const typo = (el, t) => (el.localName === "textarea" ? t : t.replace(/ (?=[:;?!%»](\s|$))/g, "\u00a0"));
+export function add(el, kids) { for (const k of [kids].flat(9)) if (k !== null && k !== undefined && k !== false) el.append(k instanceof Node ? k : typo(el, String(k))); return el; }
 export const swap = (el, ...kids) => { el.replaceChildren(); return add(el, kids); };
 export const svg = (s) => { const t = document.createElement("template"); t.innerHTML = s.trim(); return t.content.firstChild; };
 export const fmt = (n, d = 0) => n.toFixed(d).replace(".", ",");
