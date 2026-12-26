@@ -28,9 +28,10 @@ function capturedBy(fen, color) {
   if (d > 0) out.push(h("em", "+" + d));
   return out;
 }
+/** Barre d'évaluation. Le chiffre est placé du côté du camp qui a l'avantage : le signe serait redondant et ne tient pas en largeur. */
 export function evalBar() {
   const fill = h("i"), txt = h("span"), el = h("div.evalbar", { role: "img", "aria-label": "Évaluation" }, fill, txt);
-  return { el, set(score) { if (!score) return; const p = winPct(score); el.style.setProperty("--p", p.toFixed(1)); txt.textContent = formatScore(score); el.classList.toggle("black-up", p < 50); el.setAttribute("aria-label", `Évaluation ${formatScore(score)}, espérance de gain des Blancs ${Math.round(p)} %`); }, final(p) { el.style.setProperty("--p", p); txt.textContent = p === 100 ? "1-0" : p === 0 ? "0-1" : "½"; el.classList.toggle("black-up", p < 50); }, flip(o) { el.classList.toggle("flipped", o === "b"); } };
+  return { el, set(score) { if (!score) return; const p = winPct(score); el.style.setProperty("--p", p.toFixed(1)); txt.textContent = formatScore(score).replace(/[+\-−]/, ""); el.classList.toggle("black-up", p < 50); el.setAttribute("aria-label", `Évaluation ${formatScore(score)}, espérance de gain des Blancs ${Math.round(p)} %`); }, final(p) { el.style.setProperty("--p", p); txt.textContent = p === 100 ? "1-0" : p === 0 ? "0-1" : "½"; el.classList.toggle("black-up", p < 50); }, flip(o) { el.classList.toggle("flipped", o === "b"); } };
 }
 /** Carte de verdict : pastille, titre, explications et boutons. */
 export function verdictCard(el, v, { ply, who, actions = [], opening } = {}) {

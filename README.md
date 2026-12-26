@@ -2,6 +2,8 @@
 
 Application pour progresser aux échecs, sur iPhone et dans un navigateur : 22 adversaires placés sur une échelle Elo mesurée, coups notés en direct, cours d'ouvertures, tactique et finales. Tout est calculé sur l'appareil.
 
+![Choix du personnage, coup brillant, gaffe et cours d'ouverture](docs/ecrans.png)
+
 **Version web :** https://wcsm1505.github.io/Ginette/
 
 ## Ce qu'elle contient
