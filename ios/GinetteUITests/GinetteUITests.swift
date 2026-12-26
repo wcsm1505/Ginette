@@ -30,7 +30,7 @@ final class GinetteUITests: XCTestCase {
         photo("1-choix")
         play.tap()
 
-        let board = element("Échiquier")
+        let board = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Échiquier")).firstMatch
         XCTAssertTrue(board.waitForExistence(timeout: 15), "l'échiquier ne s'affiche pas")
         sleep(1)
         tap("e2", on: board)

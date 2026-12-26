@@ -31,9 +31,9 @@ export function playView(root, param) {
   function draw() {
     const m = MEASURED[sel.id], e = expected(S.elo, eloOf(sel)), rep = repertoire(sel);
     tintCharacter(sel.id);
-    swap(card, h("div.hero", h("div.bust", { html: bust(sel.id) }), h("div.hero-text", h("h2", sel.name), h("span.elo", eloOf(sel), eloErr(sel) ? h("small", "± " + eloErr(sel)) : null), h("p.who-line", `${sel.who} · ${band(eloOf(sel))}`)), h("p.bio", sel.bio)), h("div.sheet-card",
+    swap(card, h("div.hero", h("div.bust", { html: bust(sel.id) }), h("div.hero-text", h("h2", sel.name), h("span.elo", eloOf(sel), eloErr(sel) ? h("small", "± " + eloErr(sel)) : null), h("p.who-line", sel.who), h("span.band", band(eloOf(sel)))), h("p.bio", sel.bio)), h("div.sheet-card",
       h("div.seg", { role: "radiogroup", "aria-label": "Ta couleur" }, [["w", "Blancs"], ["r", "Hasard"], ["b", "Noirs"]].map(([k, l]) => h("button", { role: "radio", "aria-checked": String(color === k), onclick: () => { color = k; draw(); } }, l))),
-      h("button.primary.big", { onclick: start }, "Jouer contre " + sel.name),
+      h("div.cta", h("button.primary.big", { onclick: start }, "Jouer contre " + sel.name)),
       h("label.switch", h("input", { type: "checkbox", checked: S.settings.live, onchange: (ev) => { S.settings.live = ev.target.checked; save(); } }), h("span", h("b", "Indicateurs en direct"), h("small", "Chaque coup est noté sur l'échiquier. Sans eux, l'analyse arrive après la partie."))),
       h("dl.facts",
         m ? [h("div", h("dt", "Précision"), h("dd", pct1(m.acc))), m.blunderEvery ? h("div", h("dt", "Une gaffe tous les"), h("dd", plural(m.blunderEvery, "coup"))) : h("div", h("dt", "Gaffes"), h("dd", `0 en ${plural(m.moves, "coup")}`))] : null,
