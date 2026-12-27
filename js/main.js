@@ -4,9 +4,8 @@ import { S } from "./ui/store.js";
 import { onRoute, route, go } from "./ui/router.js";
 import { applySettings, settingsDialog } from "./ui/settings.js";
 import { native } from "./ui/native.js";
-import { tintSection } from "./ui/tint.js";
 
-const TABS = [["jouer", "Jouer", "play"], ["ouvertures", "Ouvertures", "book"], ["tactique", "Tactique", "target"], ["finales", "Finales", "flag"], ["progres", "Progrès", "chart"]];
+const TABS = [["jouer", "Jouer", "pawn"], ["ouvertures", "Ouvertures", "book"], ["tactique", "Tactique", "target"], ["finales", "Finales", "king"], ["progres", "Bulletin", "chart"]];
 const VIEWS = {
   jouer: async () => (await import("./ui/play.js")).playView, analyse: async () => (await import("./ui/review.js")).reviewView,
   ouvertures: async () => (await import("./ui/openings-view.js")).openingsView, tactique: async () => (await import("./ui/tactics-view.js")).tacticsView,
@@ -15,7 +14,7 @@ const VIEWS = {
 };
 const PARENT = { analyse: "progres", methode: "progres" };
 const main = document.querySelector("main"), nav = document.querySelector("nav");
-swap(nav, TABS.map(([id, label, icon]) => h("a", { href: "#" + id, "data-id": id }, svg(ICON[icon]), h("span", label))));
+swap(nav, TABS.map(([id, label, icon]) => h("a", { href: "#" + id, "data-id": id, "aria-label": label, title: label }, svg(ICON[icon]))));
 document.querySelector("#settings").append(svg(ICON.gear)); document.querySelector("#settings").onclick = () => settingsDialog();
 // Retoucher l'onglet actif revient à la racine de la section.
 nav.addEventListener("click", (e) => { const a = e.target.closest("a"); if (a && location.hash === a.getAttribute("href")) { e.preventDefault(); show(); } });
@@ -27,7 +26,7 @@ async function show() {
   for (const a of nav.children) a.toggleAttribute("aria-current", a.dataset.id === (PARENT[view] ?? view));
   try {
     const render = await VIEWS[view](); if (n !== seq) return;
-    main.replaceChildren(); main.className = "view-" + view; tintSection(view); scrollTo(0, 0); cleanup = render(main, param) ?? null;
+    main.replaceChildren(); main.className = "view-" + view; scrollTo(0, 0); cleanup = render(main, param) ?? null;
   } catch (e) {
     console.error(e); if (n === seq) swap(main, h("section.panel", h("h2", "Cet écran n'a pas pu s'ouvrir"), h("p", "Recharge la page. Si le problème continue, vérifie la connexion : le premier chargement en a besoin."), h("button.primary", { onclick: () => location.reload() }, "Recharger")));
   }

@@ -3,7 +3,7 @@
 //   node tools/build-sw.mjs check    échoue si sw.js n'est pas à jour
 import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto"; import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url)), walk = (d) => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
-const all = ["index.html", "manifest.webmanifest", ...["css", "js", "data", "vendor", "icons"].flatMap(walk)].filter((f) => !/LICENSE|Copying|icon-1024/.test(f)).sort();
+const all = ["index.html", "manifest.webmanifest", ...["css", "js", "data", "vendor", "icons"].flatMap(walk)].filter((f) => !/LICENSE|Copying|SOURCE\.md|icon-1024/.test(f)).sort();
 const nets = all.filter((f) => f.startsWith("vendor/maia/")), core = all.filter((f) => !nets.includes(f)), hash = createHash("sha256"); for (const f of all) hash.update(f).update(fs.readFileSync(path.join(root, f)));
 const out = `// Généré par tools/build-sw.mjs. Ne pas modifier à la main.
 const VERSION = "ginette-${hash.digest("hex").slice(0, 12)}";

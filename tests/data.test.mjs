@@ -1,6 +1,6 @@
 // Contrôles des données : chaque coup enseigné, chaque problème et chaque finale doit être jouable.
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
-import { Chess } from "../vendor/chess.js"; import { LESSONS } from "../data/lessons.js"; import { ENDGAMES } from "../data/endgames.js"; import { CHARACTERS } from "../js/core/characters.js"; import { CALIBRATION } from "../data/calibration.js"; import { MEASURED } from "../data/measured.js"; import { parseLine } from "../js/core/lesson-parse.js"; import { prose } from "../js/core/notation.js"; import { THEMES } from "../data/themes.js"; import { OpeningBook } from "../js/core/openings.js";
+import { Chess } from "../vendor/chess.js"; import { LESSONS } from "../data/lessons.js"; import { ENDGAMES } from "../data/endgames.js"; import { CHARACTERS, PROF } from "../js/core/characters.js"; import { CALIBRATION } from "../data/calibration.js"; import { MEASURED } from "../data/measured.js"; import { parseLine } from "../js/core/lesson-parse.js"; import { prose } from "../js/core/notation.js"; import { THEMES, CHAPTERS, PARTS } from "../data/tactics.js"; import { NOTES } from "../data/opening-notes.js"; import { ENDGAME_LESSONS } from "../data/endgame-lessons.js"; import { OpeningBook } from "../js/core/openings.js";
 const json = (f) => JSON.parse(fs.readFileSync(new URL("../data/" + f, import.meta.url)));
 test("cours : coups légaux, identifiants uniques, crochets convertis", () => {
   assert.equal(new Set(LESSONS.map((l) => l.id)).size, LESSONS.length);
@@ -20,11 +20,39 @@ test("chaque personnage a un Elo mesuré, et la liste est croissante aux incerti
   for (let i = 1; i < e.length; i++) assert.ok(e[i][0] >= e[i - 1][0] - Math.hypot(e[i][1], e[i - 1][1]), `${CHARACTERS[i - 1].id} ${e[i - 1]} > ${CHARACTERS[i].id} ${e[i]}`);
 });
 
-test("couleurs d'ambiance : texte noir sur l'aplat clair et blanc sur le bandeau foncé, contraste d'au moins 4,5", async () => {
-  const fs = await import("node:fs"), src = fs.readFileSync(new URL("../js/ui/tint.js", import.meta.url), "utf8"), bg = fs.readFileSync(new URL("../js/ui/avatars.js", import.meta.url), "utf8").match(/const BG = (\{.*?\});/)[1];
-  const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0), ct = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-  const tints = [...src.matchAll(/(\w+): \{ hue: "(#\w{6})", deep: "(#\w{6})" \}/g)]; assert.equal(tints.length, 11);
-  for (const [, n, hue, deep] of tints) { assert.ok(ct(hue, "#13191b") >= 4.5, `${n} clair ${ct(hue, "#13191b")}`); assert.ok(ct(deep, "#ffffff") >= 4.5, `${n} foncé ${ct(deep, "#ffffff")}`); assert.ok(bg.includes(`${n}: "${hue}"`), `${n} : portrait et aplat de couleurs différentes`); }
+test("tactique : chapitres complets, exemple jouable et conforme au motif", () => {
+  const d = json("puzzles.json"), by = new Map(d.puzzles.map((p) => [p[0], p])), ids = new Set(CHAPTERS.map((c) => c.id)); assert.equal(ids.size, CHAPTERS.length);
+  for (const c of CHAPTERS) {
+    assert.ok(PARTS.some((p) => p.id === c.part), c.id); for (const k of ["name", "def", "retenir", "note"]) assert.ok(c[k]?.length > 5, `${c.id} : ${k}`); for (const k of ["voir", "methode", "pieges"]) assert.ok(c[k]?.length >= 1, `${c.id} : ${k}`);
+    const p = by.get(c.ex); assert.ok(p, `${c.id} : exemple ${c.ex} absent`); if (c.id !== "methode") { assert.ok(p[4].map((i) => d.themes[i]).includes(c.id), `${c.id} : l'exemple ne contient pas le motif`); assert.ok(d.puzzles.filter((x) => x[4].some((i) => d.themes[i] === c.id)).length >= 20, `${c.id} : trop peu d'exercices`); }
+  }
+});
+test("chaque personnage a une gravure, un objectif de travail et une leçon existante", () => {
+  const ok = (id) => id.startsWith("tactique-") ? CHAPTERS.some((c) => c.id === id.slice(9)) : id.startsWith("ouvertures-") ? LESSONS.some((l) => l.id === id.slice(11)) : id.startsWith("finales-") ? ENDGAMES.some((g) => g.id === id.slice(8)) : false;
+  for (const c of [...CHARACTERS, PROF]) for (const f of [`${c.id}.webp`, `${c.id}-grand.webp`]) assert.ok(fs.existsSync(new URL("../vendor/tenniel/" + f, import.meta.url)), f);
+  for (const c of CHARACTERS) { assert.ok(c.goal && c.bio && c.who, c.id); assert.ok(ok(c.see), `${c.id} : ${c.see}`); }
+});
+test("finales : chaque leçon a une démonstration légale, commentée, qui atteint l'objectif", () => {
+  for (const g of ENDGAMES) {
+    const L = ENDGAME_LESSONS[g.id]; assert.ok(L?.why && L.retenir && L.pieges.length, g.id); const s = parseLine(L.demo, g.fen), end = new Chess(s.at(-1).fen); assert.ok(s.filter((x) => x.comment).length >= 3, g.id);
+    if (/mat\.\}$/.test(L.demo)) assert.ok(end.isCheckmate(), g.id + " : pas de mat"); if (/pat, partie nulle/.test(L.demo.split("{").at(-1)) || /pat, partie nulle/.test(s.at(-1).comment)) assert.ok(end.isStalemate(), g.id + " : pas de pat");
+  }
+});
+test("ouvertures : chaque coup a une explication, et ce qu'elle affirme est vrai sur l'échiquier", () => {
+  const T = { pion: "p", cavalier: "n", fou: "b", dame: "q", tour: "r", roi: "k" }, W = "(?:(?:le|la|les|celui|de|pion|cavalier|fou|dame|tour) )*", SQ = "[a-h][1-8]", L2 = `${W}${SQ}(?:(?: et|,) ${W}${SQ})?`; let n = 0;
+  for (const L of LESSONS) for (const v of L.lines) for (const s of parseLine(v.pgn)) {
+    if (s.comment) continue; const t = NOTES[s.fen.split(" ").slice(0, 4).join(" ")]; assert.ok(t, `${L.id} ${s.san} : pas d'explication`); n++;
+    const c = new Chess(s.fen), b = new Chess(s.before), at = `${L.id} ${s.san} : ${t}`;
+    for (const part of t.split(/(?<=[.:;])\s/)) {
+      if (/aurait|pourra|quand|attaquerait|clouerait|permet |déjà sorti|futur/.test(part)) continue; const squares = (re) => [...part.matchAll(new RegExp(re, "g"))].flatMap((m) => m[0].match(/[a-h][1-8]/g));
+      if (!/était|attaquait/.test(part)) for (const q of squares(`(?:[Aa]ttaque|[Vv]ise|en attaquant)(?: de nouveau| toujours)? ${L2}`)) assert.ok(c.attackers(q, s.color).length, `${at} (${q} non attaqué)`);
+      for (const q of squares(`[Cc]ontrôle(?: de nouveau)? ${L2}`)) assert.ok(c.attackers(q, s.color).length, `${at} (${q} non contrôlé)`);
+      if (!/était|protégeait|qui protège/.test(part)) for (const q of squares(`[Pp]rotège(?: encore| toujours)? ${L2}`)) assert.ok(c.attackers(q, s.color).length, `${at} (${q} non protégé)`);
+      for (const [, p, q] of part.matchAll(/(pion|cavalier|fou|dame|tour|roi) (?:de )?([a-h][1-8])/g)) assert.ok(c.get(q)?.type === T[p] || b.get(q)?.type === T[p], `${at} (pas de ${p} en ${q})`);
+    }
+    if (/^Seul coup légal/.test(t)) assert.equal(b.moves().length, 1, at);
+  }
+  assert.ok(n >= 586);
 });
 
 test("chaque personnage a une catégorie de niveau, même avec un Elo négatif", async () => {

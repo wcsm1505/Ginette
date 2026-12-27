@@ -29,5 +29,5 @@ export function judge({ fenBefore, san, before, after, inBook, opening, prevMove
   const r = classify({ fenBefore, fenAfter, move, lines: before, after: used, legalCount, inBook, prevMove, prevLoss, mate });
   r.bestMate = before[0].score.mate;
   const ex = explain({ r, fenBefore, fenAfter, move, bestPv: before[0].pv, reply, opening });
-  return { ...r, text: ex.text, best: ex.best, san: move.san, from: move.from, to: move.to, color: move.color, fenBefore, fenAfter, score: scoreAfter };
+  return { ...r, text: ex.text, best: ex.best, san: move.san, from: move.from, to: move.to, color: move.color, fenBefore, fenAfter, score: scoreAfter, reply: reply && { score: reply.score, pv: reply.pv }, pv: before[0].pv, opening };
 }

@@ -61,20 +61,23 @@ const balance = (fen, color) => { const m = material(fen); return color === "w" 
  * Sacrifice : après le coup, l'adversaire peut gagner par échanges au moins 2 points de matériel net
  * (une pièce contre un pion, ou la qualité), et cette perte n'existait pas déjà avant le coup.
  */
-export function sacrificeValue(fenBefore, move, fenAfter) {
+export function offered(fenBefore, move, fenAfter) {
   const us = move.color, gained = (move.captured ? VALUE[move.captured] : 0) + (move.promotion ? VALUE[move.promotion] - 1 : 0);
   const now = hanging(fenAfter, us).filter((h) => h.type !== "p")[0];
-  if (!now) return 0;
+  if (!now) return null;
   const net = now.loss - gained;
-  if (net < 2) return 0;
+  if (net < 2) return null;
   // Pièce déjà perdue avant de jouer : la laisser en prise n'est pas un sacrifice choisi, sauf si
   // elle pouvait être sauvée. On exige que la pièce offerte soit celle jouée, ou une nouvelle perte.
   if (now.square !== move.to) {
+    // Le camp était en échec : une autre pièce perdue pendant qu'il le pare n'est pas offerte volontairement.
+    if (new Chess(fenBefore).isCheck()) return null;
     const before = hanging(fenBefore, us).find((h) => h.square === now.square);
-    if (before && before.loss >= now.loss) return 0;
+    if (before && before.loss >= now.loss) return null;
   }
-  return net;
+  return { square: now.square, type: now.type, net };
 }
+export const sacrificeValue = (fenBefore, move, fenAfter) => offered(fenBefore, move, fenAfter)?.net ?? 0;
 
 /** Bilan matériel d'une variante (coups UCI) pour `color`, mesuré en position calme. */
 export function pvSwing(fen, pv, color, maxPly = 8) {

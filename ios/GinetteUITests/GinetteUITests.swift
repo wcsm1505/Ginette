@@ -52,7 +52,7 @@ final class GinetteUITests: XCTestCase {
 
     func testEcrans() {
         app.launch()
-        for (tab, title) in [("Ouvertures", "Ouvrir l'explorateur"), ("Tactique", "Trait aux"), ("Finales", "Mat avec la dame"), ("Progrès", "À travailler maintenant")] {
+        for (tab, title) in [("Ouvertures", "Ouvrir l'explorateur"), ("Tactique", "La fourchette"), ("Finales", "Mat avec la dame"), ("Bulletin", "À travailler maintenant")] {
             let link = app.webViews.links.matching(NSPredicate(format: "label == %@", tab)).firstMatch
             XCTAssertTrue(link.waitForExistence(timeout: 40), "onglet \(tab) introuvable")
             link.tap()

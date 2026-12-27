@@ -1,8 +1,11 @@
 // Éléments partagés par plusieurs écrans.
 import { h, svg, swap, ICON, fmt } from "./dom.js";
-import { avatar } from "./avatars.js";
+import { avatar, plate } from "./avatars.js";
 import { badgeSvg } from "./badges.js";
-import { CLASSES, isError } from "../core/classify.js";
+import { CLASSES } from "../core/classify.js";
+import { coach } from "../core/coach.js";
+import { PROF } from "../core/characters.js";
+import { CHAPTERS, chapterNo } from "../../data/tactics.js";
 import { san, moveLabel } from "../core/notation.js";
 import { material } from "../core/tactics.js";
 import { winPct, formatScore } from "../core/evaluation.js";
@@ -33,16 +36,20 @@ export function evalBar() {
   const fill = h("i"), txt = h("span"), el = h("div.evalbar", { role: "img", "aria-label": "Évaluation" }, fill, txt);
   return { el, set(score) { if (!score) return; const p = winPct(score); el.style.setProperty("--p", p.toFixed(1)); txt.textContent = formatScore(score).replace(/[+\-−]/, ""); txt.style.fontSize = txt.textContent.length > 2 && txt.textContent[0] === "M" ? "6.8px" : ""; el.classList.toggle("black-up", p < 50); el.setAttribute("aria-label", `Évaluation ${formatScore(score)}, espérance de gain des Blancs ${Math.round(p)} %`); }, final(p) { el.style.setProperty("--p", p); txt.textContent = p === 100 ? "1-0" : p === 0 ? "0-1" : "½"; el.classList.toggle("black-up", p < 50); }, flip(o) { el.classList.toggle("flipped", o === "b"); } };
 }
-/** Carte de verdict : pastille, titre, explications et boutons. */
-export function verdictCard(el, v, { ply, who, actions = [], opening } = {}) {
+/** Lien vers un chapitre du cours de tactique. */
+export function chapterLink(id) { const c = CHAPTERS.find((x) => x.id === id); return c ? h("a", { href: "#tactique-" + id }, `Chapitre ${chapterNo(id) + 1}, ${c.name.replace(/^./, (x) => x.toLowerCase())}`) : null; }
+/** Rubriques d'explication : [{ label, text[], rule }]. */
+export const explained = (blocks) => h("dl.expl", blocks.map((b) => h("div" + (b.rule ? ".rule" : ""), h("dt", b.label), b.text.length ? h("dd", b.text.map((t) => h("p", t))) : null, b.rule ? h("dd", h("p", b.rule[0], b.rule[1] ? [" ", chapterLink(b.rule[1]), "."] : null)) : null)));
+/** Carte d'un coup jugé : marque, titre, rubriques et boutons. `pov` : couleur de l'élève. */
+export function verdictCard(el, v, { ply, who, actions = [], pov = null, quiz = false, blocks } = {}) {
   if (!v) return swap(el);
   const c = CLASSES[v.kind];
-  swap(el, h("div.verdict", { style: { "--c": c.color } }, h("span.vb", { html: badgeSvg(v.kind) }),
-    h("div.vt", h("h3", h("span.mv", moveLabel(ply, v.san)), " ", c.label.toLowerCase()), who ? h("small", who) : null,
-      v.text.length ? h("p", v.text[0]) : null, v.text.length > 1 ? h("p", v.text.slice(1).join(" ")) : null,
-      actions.length ? h("div.row", actions.map(([l, f, k]) => h("button.small" + (k ?? ""), { onclick: f }, l))) : null,
-      v.best && (isError(v.kind) || v.kind === "inaccuracy") && v.best.line ? h("p.line", "Meilleure suite : ", v.best.line) : null)));
+  swap(el, h("div.verdict", h("span.vb", { html: badgeSvg(v.kind) }),
+    h("div.vt", h("h3", h("span.mv", moveLabel(ply, v.san)), " : ", c.label.toLowerCase()), who ? h("small", who) : null,
+      actions.length ? h("div.row", actions.map(([l, f, k]) => h("button.small" + (k ?? ""), { onclick: f }, l))) : null, explained(blocks ?? coach(v, { pov, quiz })))));
 }
+/** Le professeur prend la parole : portrait, titre, contenu. */
+export const profCard = (title, ...body) => h("div.verdict.plain", h("span.pic", { html: avatar(PROF.id, 52) }), h("div.vt", h("h3", title), body));
 export function moveList(onPick) {
   const el = h("ol.moves", { tabindex: 0, "aria-label": "Coups de la partie" });
   let sig = "";
@@ -58,9 +65,13 @@ export function moveList(onPick) {
     },
   };
 }
-export const iconBtn = (icon, label, onclick, cls = "") => h("button.tool" + cls, { onclick, title: label }, svg(ICON[icon]), h("span", label));
-/** Bandeau coloré d'un écran : titre, phrase, et la silhouette d'une pièce liée au sujet. `back` : bouton de retour facultatif. */
-export const pageHead = (title, lead, { piece = "queen", back } = {}, ...extra) => h("header.page-head", h("span.deco", { "aria-hidden": "true" }, h(`piece.${piece}.black`)), back ?? null, h("h1", title), lead ? h("p.lead", lead) : null, extra);
+export const iconBtn = (icon, label, onclick, cls = "") => h("button.tool" + cls, { onclick, title: label, "aria-label": label }, svg(ICON[icon]));
+/** Ouverture de chapitre : planche gravée, titre, phrase d'introduction. `back` : bouton de retour, `no` : numéro. */
+export const pageHead = (title, lead, { image, back, no } = {}, ...extra) => h("header.page-head", back ?? null, image ? plate(image) : null, no ? h("span.no", no) : null, h("h1", title), lead ? h("p.lead", lead) : null, extra);
+/** Rubrique numérotée d'un cours. */
+export const sect = (title, ...body) => h("section.sect", h("h2", title), body);
+export const ol = (items) => h("ol.ideas", items.map((t) => h("li", t)));
+export const ul = (items) => h("ul.ideas", items.map((t) => h("li", t)));
 
 /** Échelle Elo graduée : personnages placés à leur niveau mesuré, curseur du joueur. */
 export function ruler(chars, { selected, onSelect, me }) {
@@ -71,7 +82,7 @@ export function ruler(chars, { selected, onSelect, me }) {
     const px = Math.max(el.clientWidth > 1100 ? 0 : 0.66, (el.clientWidth - 48) / (hi - lo)), x = (e) => 24 + (e - lo) * px, W = 48 + (hi - lo) * px; inner.style.width = W + "px"; inner.replaceChildren(); btns.clear();
     const lanes = [];
     [...chars].sort((a, b) => eloOf(a) - eloOf(b)).forEach((c) => {
-      const cx = x(eloOf(c)); let k = lanes.findIndex((r) => cx - r >= 52); if (k < 0) k = lanes.push(-1e9) - 1; lanes[k] = cx;
+      const cx = x(eloOf(c)); let k = lanes.findIndex((r) => cx - r >= 54); if (k < 0) k = lanes.push(-1e9) - 1; lanes[k] = cx;
       const b = h("button.peg", { role: "option", "aria-label": `${c.name}, ${eloOf(c)} Elo`, "aria-selected": String(c.id === selected), onclick: () => onSelect(c), style: { left: cx + "px", "--lane": k }, title: `${c.name} · ${eloOf(c)}` }, h("span.pic", { html: avatar(c.id, 46) }), h("span.stem"));
       btns.set(c.id, b); inner.append(b);
     });

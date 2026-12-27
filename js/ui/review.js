@@ -38,8 +38,8 @@ export function reviewView(root, id) {
     board.set({ fen: track.fens[i], lastMove: m && [m.from, m.to] }); board.clearBadges();
     if (v) board.badge(v.to, v.kind);
     board.arrows(v?.best && (isError(v.kind) || v.kind === "inaccuracy") ? [[v.best.uci.slice(0, 2), v.best.uci.slice(2, 4)]] : []);
-    if (v) { if (["brilliant", "blunder"].includes(v.kind)) sound(v.kind, 0.1); verdictCard(card, v, { ply: i - 1, who: names[v.color], actions: v.best && (isError(v.kind) || v.kind === "inaccuracy") ? [["Voir la suite sur l'échiquier", () => playLine(v)]] : [] }); }
-    else swap(card, i ? h("p.sub", "Analyse de ce coup en cours…") : h("p.sub", "Avance avec les flèches ou touche un coup dans la liste."));
+    if (v) { if (["brilliant", "blunder"].includes(v.kind)) sound(v.kind, 0.1); verdictCard(card, v, { ply: i - 1, who: names[v.color], pov: g.color ?? null, actions: v.best && (isError(v.kind) || v.kind === "inaccuracy") ? [["Voir la suite sur l'échiquier", () => playLine(v)]] : [] }); }
+    else swap(card, i ? h("p.sub", "Analyse de ce coup en cours…") : h("div.verdict.plain", h("div.vt", h("h3", "Comment lire l'analyse"), h("p", "La courbe donne l'espérance de gain des Blancs après chaque coup. Une chute brutale signale une faute."), h("p", "Avance avec les flèches ou touche un coup dans la liste : chaque coup est noté et expliqué."))));
     top.captured(track.fens[i], opp); bottom.captured(track.fens[i], me); list.render(track, i); graph.update(i);
     const w = track.whiteWin(i); if (v) bar.set(v.color === "w" ? v.score : { cp: v.score.cp !== undefined ? -v.score.cp : undefined, mate: v.score.mate !== undefined ? -v.score.mate : undefined }); else if (w !== null) bar.set({ cp: 20 });
     import("../core/openings.js").then(({ openingBook }) => openingBook()).then((b) => { const n = b?.nameOf(track.fens.slice(0, i + 1)); if (alive) openEl.textContent = n ? `${n[1]} · ${n[0]}` : ""; });
@@ -54,7 +54,7 @@ export function reviewView(root, id) {
     const count = (c, k) => track.verdicts.filter((v) => v?.color === c && v.kind === k).length;
     const mine = track.verdicts.map((v, i) => [v, i]).filter(([v]) => v && v.color === me && isError(v.kind)).sort((a, b) => b[0].loss - a[0].loss).slice(0, 3);
     swap(summary, h("h3", "Bilan"), h("table.counts", h("thead", h("tr", h("th", ""), h("th", names[me]), h("th", names[opp]))), h("tbody", h("tr.acc", h("td", "Précision"), h("td", pct1(track.accuracy(me))), h("td", pct1(track.accuracy(opp)))), Object.entries(CLASSES).filter(([k]) => count(me, k) + count(opp, k)).map(([k, c]) => h("tr", h("td", h("span.mb", { html: badgeSvg(k) }), c.plural), h("td", count(me, k)), h("td", count(opp, k)))))),
-      mine.length ? [h("h3", "Les coups qui ont décidé la partie"), h("ul.key", mine.map(([v, i]) => h("li", h("button.link", { onclick: () => goTo(i + 1) }, moveLabel(i, v.san)), ` ${v.text[0]}`)))] : null,
+      mine.length ? [h("h3", "Les coups qui ont décidé la partie"), h("ul.key", mine.map(([v, i]) => h("li", h("button.link", { onclick: () => goTo(i + 1) }, moveLabel(i, v.san)), ` : ${v.text[0].replace(/^[A-ZÉÀ](?=[a-zéè])/, (c) => c.toLowerCase())}`)))] : null,
       g.color && mine.length ? h("button.primary", { onclick: () => go("tactique", "erreurs") }, "Retravailler mes erreurs") : null);
   }
   function copyPgn() { const c = track.chess; c.setHeader("White", names.w); c.setHeader("Black", names.b); c.setHeader("Result", g.res === undefined ? "*" : g.res === 0.5 ? "1/2-1/2" : (g.res === 1) === (me === "w") ? "1-0" : "0-1"); copy(c.pgn(), "PGN", "PGN copié."); }
@@ -68,7 +68,7 @@ export function reviewView(root, id) {
 export function importPanel(root) {
   const ta = h("textarea", { rows: 7, id: "pgn", placeholder: "1. e4 e5 2. Nf3 Nc6 …" }), err = h("p.err", { role: "alert" });
   const side = h("select", { id: "pgn-side" }, h("option", { value: "w" }, "Je joue les Blancs"), h("option", { value: "b" }, "Je joue les Noirs"), h("option", { value: "" }, "Je n'ai pas joué cette partie"));
-  root.append(h("section.panel", h("h2", "Analyser une partie externe"), h("p", "Colle le PGN d'une partie Chess.com ou Lichess (bouton « Partager », puis « PGN »)."), ta, h("div.row", side, h("button.primary", { onclick: () => {
+  root.append(h("section.panel", h("h2", "Analyser une autre partie"), h("p", "Colle le PGN d'une partie Chess.com ou Lichess (bouton « Partager », puis « PGN »)."), ta, h("div.row", side, h("button.primary", { onclick: () => {
     const c = new Chess(); try { c.loadPgn(ta.value.trim()); } catch { err.textContent = "Ce texte n'est pas un PGN lisible. Vérifie qu'il contient la liste des coups."; return; }
     const moves = c.history(); if (!moves.length || c.getHeaders().FEN) { err.textContent = "Aucun coup trouvé, ou la partie ne part pas de la position initiale."; return; }
     const H = c.getHeaders(), res = { "1-0": 1, "0-1": 0, "1/2-1/2": 0.5 }[H.Result], color = side.value || undefined, rec = { id: Date.now().toString(36), date: Date.now(), moves, white: H.White, black: H.Black, color, opp: "x", res: res === undefined || !color ? undefined : color === "w" ? res : 1 - res, why: "Partie importée" };

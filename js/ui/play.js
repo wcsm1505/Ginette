@@ -3,17 +3,17 @@ import { h, add, swap, dialog, toast, plural } from "./dom.js";
 import { S, save, tally } from "./store.js";
 import { Board } from "./board.js";
 import { sound, moveSound } from "./sound.js";
-import { avatar, bust } from "./avatars.js";
-import { tintCharacter } from "./tint.js";
+import { avatar, portrait } from "./avatars.js";
 import { CHARACTERS, characterById } from "../core/characters.js";
-import { CLASSES, isError } from "../core/classify.js";
+import { isError } from "../core/classify.js";
+import { marksLegend } from "./method-view.js";
 import { chooseMove, warm, cancelOpponent } from "../engine/opponent.js";
 import { analyst } from "../engine/stockfish.js";
 import { Track, whiteScore } from "./annotate.js";
 import { openingBook } from "../core/openings.js";
 import { update, expected, band } from "../core/elo.js";
 import { san } from "../core/notation.js";
-import { strip, evalBar, verdictCard, moveList, iconBtn, ruler, eloOf, eloErr, versusText, pageHead, pct1 } from "./parts.js";
+import { strip, evalBar, verdictCard, moveList, iconBtn, ruler, eloOf, eloErr, versusText, pageHead, pct1, sect, ol, profCard } from "./parts.js";
 import { MEASURED } from "../../data/measured.js";
 import { recordGame } from "./games.js";
 import { go } from "./router.js";
@@ -30,8 +30,7 @@ export function playView(root, param) {
   const card = h("section.fighter"), scale = ruler(CHARACTERS, { selected: sel.id, me: S.elo, onSelect: (c) => { sel = c; scale.select(c.id); draw(); sound("tick"); } });
   function draw() {
     const m = MEASURED[sel.id], e = expected(S.elo, eloOf(sel)), rep = repertoire(sel);
-    tintCharacter(sel.id);
-    swap(card, h("div.hero", h("div.bust", { html: bust(sel.id) }), h("div.hero-text", h("h2", sel.name), h("span.elo", eloOf(sel), eloErr(sel) ? h("small", "± " + eloErr(sel)) : null), h("p.who-line", sel.who), h("span.band", band(eloOf(sel)))), h("p.bio", sel.bio)), h("div.sheet-card",
+    swap(card, h("div.hero", portrait(sel.id), h("div.hero-text", h("h2", sel.name), h("span.elo", eloOf(sel), eloErr(sel) ? h("small", "± " + eloErr(sel)) : null), h("p.who-line", sel.who), h("span.band", band(eloOf(sel)))), h("div.bio", h("p", h("b", "Son jeu. "), sel.bio), h("p", h("b", "Ce que tu travailles contre lui. "), sel.goal, " ", h("a", { href: "#" + sel.see }, "Voir la leçon"), "."))), h("div.sheet-card",
       h("div.seg", { role: "radiogroup", "aria-label": "Ta couleur" }, [["w", "Blancs"], ["r", "Hasard"], ["b", "Noirs"]].map(([k, l]) => h("button", { role: "radio", "aria-checked": String(color === k), onclick: () => { color = k; draw(); } }, l))),
       h("div.cta", h("button.primary.big", { onclick: start }, "Jouer contre " + sel.name)),
       h("label.switch", h("input", { type: "checkbox", checked: S.settings.live, onchange: (ev) => { S.settings.live = ev.target.checked; save(); } }), h("span", h("b", "Indicateurs en direct"), h("small", "Chaque coup est noté sur l'échiquier. Sans eux, l'analyse arrive après la partie."))),
@@ -48,10 +47,17 @@ export function playView(root, param) {
   }
   draw();
   const s = suggested(), g = S.current, foe = g && characterById(g.opp);
-  add(root, [pageHead("Choisis ton adversaire", `${CHARACTERS.length} personnages, à leur niveau mesuré.`, { piece: "knight" }),
+  add(root, [pageHead("Jouer", `Choisis un adversaire parmi ${CHARACTERS.length}. Chaque coup de la partie est noté, puis expliqué.`, { image: "jouer" }),
     foe ? h("section.panel.resume", h("span.pic", { html: avatar(foe.id, 46) }), h("span", h("b", `Partie en cours contre ${foe.name}`), h("small", plural(Math.ceil(g.moves.length / 2), "coup") + (g.moves.length > 1 ? " joués" : " joué"))), h("button.primary", { onclick: () => go("jouer", "partie") }, "Reprendre")) : null,
     S.setup ? null : levelCard(() => go("jouer")), scale.el,
-    s.id !== sel.id ? h("p.hint", "Adversaire conseillé pour ton niveau : ", h("button.link", { onclick: () => { sel = s; scale.select(s.id); draw(); } }, `${s.name} (${eloOf(s)})`)) : null, card]);
+    s.id !== sel.id ? h("p.hint", "Adversaire conseillé pour ton niveau : ", h("button.link", { onclick: () => { sel = s; scale.select(s.id); draw(); } }, `${s.name} (${eloOf(s)})`)) : null, card, guide()]);
+}
+function guide() {
+  const s = suggested(), e = expected(S.elo, eloOf(s)), d = eloOf(s) - S.elo;
+  return h("div.sect", h("div.two",
+    sect("Méthode pour choisir un coup", ol(["Regarde ce que le dernier coup adverse attaque, et ce qu'il ne défend plus.", "Liste tes échecs, puis tes prises, puis tes menaces.", "Pour le coup retenu, cherche la meilleure réponse adverse, pas celle qui t'arrange.", "Vérifie que la pièce jouée est en sécurité sur sa case d'arrivée, et qu'elle ne défendait rien d'important.", "Joue. Si le coup est mauvais, lis l'explication, puis reprends-le."])),
+    sect("Comment lire l'échelle", h("p", "Le classement Elo mesure un écart de niveau. Si ton adversaire a Δ points de plus que toi, ton score moyen attendu par partie est :"), h("p.formula", "E = 1 / (1 + 10", h("sup", "Δ/400"), ")"), h("p", `Exemple avec ${s.name} : Δ = ${eloOf(s)} − ${S.elo} = ${d < 0 ? "−" + -d : d}, donc E = ${Math.round(100 * e)} %. Une victoire compte 1, une nulle 0,5, une défaite 0.`), h("p", "Après la partie, ton Elo varie de K × (résultat − E). K vaut 80 pour tes premières parties, puis descend jusqu'à 20. Pour progresser, choisis un adversaire contre lequel E est entre 30 et 60 %."))),
+    sect("Signification des marques", h("p", "Pendant la partie, une marque apparaît sur la case d'arrivée du coup. Elle dépend de la perte, c'est-à-dire des points d'espérance de gain perdus par rapport au meilleur coup."), marksLegend()));
 }
 export function levelCard(done) {
   const input = h("input", { type: "number", min: 100, max: 3000, step: 10, value: S.elo, id: "elo-input", inputMode: "numeric" });
@@ -70,23 +76,24 @@ function gameView(root, g) {
   const card = h("div.verdict-slot", { "aria-live": "polite" }), openEl = h("p.opening"), list = moveList((p) => browse(p));
   const tools = h("div.tools", iconBtn("prev", "Menu", () => go("jouer"), ".quit"), iconBtn("bulb", "Indice", hint), iconBtn("undo", "Reprendre", takeback), iconBtn("flip", "Tourner", () => { board.flip(); bar.flip(board.orientation); }), iconBtn("flag", "Abandonner", resign));
   const el = h("section.game", h("div.col-board", top.el, h("div.board-row" + (g.live && S.settings.evalBar ? "" : ".nobar"), bar.el, h("div.holder", board.el)), bottom.el), h("aside.col-side", openEl, card, list.el, tools));
-  root.append(el); document.body.classList.add("in-game", "in-play"); tintCharacter(ch.id);
-  warm(ch); refresh(); if (track.ply) replayVerdicts(); else intro();
+  root.append(el); document.body.classList.add("in-game", "in-play");
+  warm(ch); refresh(); if (track.ply) { resumed(); replayVerdicts(); } else intro();
   const keys = (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "ArrowLeft") browse((view ?? track.ply) - 1); if (e.key === "ArrowRight") browse((view ?? track.ply) + 1); };
   addEventListener("keydown", keys);
   turn();
 
-  function intro() { swap(card, h("div.verdict.plain", h("span.pic", { html: avatar(ch.id, 40) }), h("div.vt", h("h3", me === "w" ? "À toi de jouer" : `${ch.name} commence`), h("p", ch.bio)))); }
+  function intro() { swap(card, h("div.verdict.plain", h("span.pic", { html: avatar(ch.id, 40) }), h("div.vt", h("h3", me === "w" ? "À toi de jouer" : `${ch.name} commence`), h("p", ch.goal)))); }
+  function resumed() { swap(card, h("div.verdict.plain", h("span.pic", { html: avatar(ch.id, 40) }), h("div.vt", h("h3", "Reprise de la partie"), h("p", track.turn === me ? "C'est à toi de jouer. Relis d'abord le dernier coup adverse : que menace-t-il ?" : `${ch.name} réfléchit.`)))); }
   function refresh() {
     const i = view ?? track.ply, m = track.moves[i - 1], canMove = !over && !paused && view === null && track.turn === me;
     board.set({ fen: track.fens[i], lastMove: m && [m.from, m.to], movable: canMove ? me : null });
     top.captured(track.fens[i], opp); bottom.captured(track.fens[i], me);
     list.render(track, i, { hide: !g.live && !over });
     openingBook().then((b) => { if (!alive || !b) return; const n = b.nameOf(track.fens.slice(0, i + 1)); opening = n; openEl.textContent = n ? `${n[1]} · ${n[0]}` : ""; });
-    if (view !== null) { board.clearBadges(); board.arrows([]); const v = track.verdicts[i - 1]; if (v && (g.live || over)) { board.badge(v.to, v.kind, { quiet: true }); verdictCard(card, v, { ply: i - 1, who: v.color === me ? null : ch.name }); } }
+    if (view !== null) { board.clearBadges(); board.arrows([]); const v = track.verdicts[i - 1]; if (v && (g.live || over)) { board.badge(v.to, v.kind, { quiet: true }); verdictCard(card, v, { ply: i - 1, who: v.color === me ? null : ch.name, pov: me }); } }
   }
   async function browse(p) { p = Math.max(0, Math.min(track.ply, p)); view = p === track.ply ? null : p; board.clearBadges(); refresh(); if (view === null) showLast(); }
-  function showLast() { board.arrows([]); const v = track.verdicts[track.ply - 1]; if (g.live && v) { board.badge(v.to, v.kind, { quiet: true }); verdictCard(card, v, { ply: track.ply - 1, who: v.color === me ? null : ch.name, actions: actionsFor(v) }); } }
+  function showLast() { board.arrows([]); const v = track.verdicts[track.ply - 1]; if (g.live && v) { board.badge(v.to, v.kind, { quiet: true }); verdictCard(card, v, { ply: track.ply - 1, who: v.color === me ? null : ch.name, pov: me, quiz: quizOf(v), actions: actionsFor(v) }); } }
   async function replayVerdicts() { if (!g.live) return; const t = ++gen; gen = t; for (let i = 0; i < track.ply && alive; i++) await track.verdict(i); if (alive) { list.render(track, track.ply); if (view === null) showLast(); evalNow(); } }
   function persist() { g.moves = track.sans; S.current = over ? null : g; save(); }
   async function evalNow() { const k = track.ply, l = await track.lines(k); if (alive && k === track.ply && l?.length) bar.set(whiteScore(l, track.fens[k])); }
@@ -115,10 +122,13 @@ function gameView(root, g) {
     } else analyst().get(track.fens[i], S.settings.level);
     turn();
   }
+  // Après une faute adverse, l'élève cherche d'abord ; l'explication complète s'ouvre à sa demande.
+  const quizOf = (v) => v.color !== me && isError(v.kind) && !over && track.turn === me && !g.shown?.includes(track.ply);
   function actionsFor(v) {
+    if (v && quizOf(v)) return [["Donner la réponse", () => { g.helped = true; (g.shown ??= []).push(track.ply); showLast(); }]];
     if (!v || v.color !== me || over) return [];
     const err = isError(v.kind) || v.kind === "inaccuracy", a = [];
-    if (paused) a.push(["Réessayer", () => { paused = false; takeback(); }, ".primary"], ["Continuer", () => { paused = false; verdictCard(card, v, { ply: track.ply - 1, actions: actionsFor(v) }); refresh(); turn(); }]);
+    if (paused) a.push(["Réessayer", () => { paused = false; takeback(); }, ".primary"], ["Continuer", () => { paused = false; verdictCard(card, v, { ply: track.ply - 1, pov: me, actions: actionsFor(v) }); refresh(); turn(); }]);
     if (err && v.best) a.push(["Voir le meilleur coup", () => { g.helped = true; board.set({ fen: v.fenBefore, movable: null }); board.clearBadges(); board.arrows([[v.best.uci.slice(0, 2), v.best.uci.slice(2, 4)]]); toast(`Meilleur coup : ${san(v.best.san)}`); const at = track.ply; setTimeout(() => { if (alive && track.ply === at) { refresh(); if (view === null) showLast(); } }, 2600); }]);
     return a;
   }
@@ -126,7 +136,7 @@ function gameView(root, g) {
     if (view !== null) { list.render(track, view); return; }
     board.clearBadges(v.color === me ? 0 : 1); board.badge(v.to, v.kind); sound(v.kind, 0.12);
     paused = S.settings.pause && v.color === me && (v.kind === "blunder" || v.kind === "miss") && !track.chess.isGameOver();
-    if (v.color === me || !["best", "excellent", "good", "forced", "book"].includes(v.kind)) verdictCard(card, v, { ply: i, who: v.color === me ? null : ch.name, actions: actionsFor(v) });
+    verdictCard(card, v, { ply: i, who: v.color === me ? null : ch.name, pov: me, quiz: quizOf(v), actions: actionsFor(v) });
     list.render(track, track.ply);
   }
   async function turn() {

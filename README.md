@@ -2,18 +2,18 @@
 
 Application pour progresser aux échecs, sur iPhone et dans un navigateur : 22 adversaires placés sur une échelle Elo mesurée, coups notés en direct, cours d'ouvertures, tactique et finales. Tout est calculé sur l'appareil.
 
-![Choix du personnage, coup brillant, gaffe et cours d'ouverture](docs/ecrans.png)
+![Choix du personnage, gaffe expliquée, leçon de tactique et bulletin](docs/ecrans.png)
 
 **Version web :** https://wcsm1505.github.io/Ginette/
 
 ## Ce qu'elle contient
 
-- **Jouer** : 22 personnages, du coup aléatoire au moteur. Chacun a un répertoire d'ouvertures et un niveau mesuré par tournoi.
-- **Coups notés** : la case se colore et une pastille apparaît. Brillant `!!` (bleu clair, éclats), très bon `!`, meilleur ★, bon ✓ (vert), théorique (livre), imprécision `?!`, erreur `?`, occasion manquée, gaffe `??` (rouge, clignotant). Chaque verdict est expliqué, avec un son différent.
-- **Ouvertures** : 19 cours, 71 lignes commentées, entraînement de mémoire avec répétition espacée, explorateur de 3 865 ouvertures nommées.
-- **Tactique** : 4 080 problèmes adaptés au niveau, et reprise de tes propres erreurs.
-- **Finales** : 12 positions théoriques à jouer contre Stockfish.
-- **Progrès** : Elo, pertes par phase de jeu, import de parties Chess.com ou Lichess (PGN), sauvegarde.
+- **Jouer** : 22 personnages, du coup aléatoire au moteur, avec les gravures de John Tenniel. Chacun a un niveau mesuré par tournoi et un point à travailler contre lui.
+- **Coups notés et expliqués** : brillant `!!` (bleu clair), très bon `!`, meilleur ★, bon ✓ (vert), théorique (livre), imprécision `?!`, erreur `?`, occasion manquée, gaffe `??` (rouge, clignotant). Pour un mauvais coup : pourquoi il perd, ce qu'il fallait jouer, la règle à retenir. Après une faute adverse, c'est à toi de trouver la réponse.
+- **Ouvertures** : 19 chapitres, 71 lignes. Chaque coup a son explication. Entraînement de mémoire avec répétition espacée, explorateur de 3 865 ouvertures nommées.
+- **Tactique** : cours en 32 chapitres donné par la Reine rouge (définition, reconnaissance, méthode, exemple corrigé, erreurs fréquentes, à retenir), puis contrôles de 10 exercices notés sur 20, tirés de 4 080 positions réelles. Quand un coup échoue, la réfutation est jouée sur l'échiquier et expliquée.
+- **Finales** : 12 leçons avec démonstration commentée, puis exercice contre Stockfish.
+- **Bulletin** : notes sur 20 par matière, Elo, pertes par phase de jeu, reprise de tes erreurs, import de parties (PGN), sauvegarde.
 
 ## Installer sur iPhone
 
@@ -49,6 +49,7 @@ node --test "tests/*.test.mjs"       # tests
 node tools/build-sw.mjs              # à relancer après toute modification
 node tools/verify-lessons.mjs 14     # contrôle des cours par Stockfish
 node tools/verify-endgames.mjs       # contrôle des finales
+node tools/verify-demos.mjs          # contrôle des démonstrations de finales
 node tools/calibrate.mjs play parties.ndjson 600 && node tools/calibrate.mjs fit parties.ndjson write
 ```
 
@@ -73,6 +74,7 @@ Code sous [GPL-3.0](LICENSE).
 | Noms d'ouvertures | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | CC0 |
 | Problèmes | [Base Lichess](https://database.lichess.org/#puzzles), via [ChessPuzzles](https://github.com/WesternIcelander/ChessPuzzles) | CC0 |
 | Parties humaines | [lichess-combined-puzzle-game-db](https://github.com/mcognetta/lichess-combined-puzzle-game-db) | CC0 |
-| Police | [Figtree](https://github.com/erikdkennedy/figtree) | OFL-1.1 |
+| Police | [STIX Two Text](https://github.com/stipub/stixfonts) | OFL-1.1 |
+| Illustrations | John Tenniel, 1865 et 1871, numérisées par [Standard Ebooks](https://standardebooks.org) ([détail](vendor/tenniel/SOURCE.md)) | Domaine public |
 | Seuils de classement | [Chess.com](https://support.chess.com/en/articles/8572705) | |
 | Espérance de gain, précision | [Lichess](https://lichess.org/page/accuracy) | |

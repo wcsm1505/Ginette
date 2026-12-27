@@ -4,6 +4,7 @@ import { S, save, tally } from "./store.js";
 import { Board } from "./board.js";
 import { moveSound, sound } from "./sound.js";
 import { LESSONS } from "../../data/lessons.js";
+import { NOTES } from "../../data/opening-notes.js";
 import { parseLine } from "../core/lesson-parse.js";
 import { prose, san, moveLabel, numbered } from "../core/notation.js";
 import { review, isDue, intervalDays } from "../core/srs.js";
@@ -11,11 +12,19 @@ import { openingBook } from "../core/openings.js";
 import { analyst } from "../engine/stockfish.js";
 import { Chess } from "../../vendor/chess.js";
 import { formatScore } from "../core/evaluation.js";
-import { pageHead, evalBar, iconBtn } from "./parts.js";
-import { whiteScore } from "./annotate.js";
+import { pageHead, evalBar, iconBtn, sect, ol, ul, explained } from "./parts.js";
+import { whiteScore, Track } from "./annotate.js";
+import { purpose } from "../core/teach.js";
+import { coach, weak } from "../core/coach.js";
 import { go } from "./router.js";
 
 const START = new Chess().fen(), key = (L, i) => `${L.id}:${i}`, card = (L, i) => S.lines[key(L, i)], LEVEL = ["", "Débutant", "Intermédiaire", "Avancé"];
+/** Explication d'un coup : commentaire du cours, sinon note rédigée pour cette position. */
+export const noteOf = (s) => (s.comment ? prose(s.comment) : prose(NOTES[s.fen.split(" ").slice(0, 4).join(" ")] ?? ""));
+/** Faits calculés sur l'échiquier que l'explication ne dit pas déjà. */
+const extraFacts = (s, note, pov) => purpose(s.before, s.san, { pov }).filter((t) => { const q = t.match(/[a-h][1-8]/g); return q && !q.every((x) => note.includes(x)) && !/équilibré/.test(t); }).slice(0, 2);
+const explainMove = (s, pov) => { const n = noteOf(s), f = extraFacts(s, n, pov); return [h("p", n), f.length ? h("p.sub", "Sur l'échiquier : ", f.map((t) => t.replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase())).join(" ; "), ".") : null]; };
+const chapter = (L) => LESSONS.indexOf(L) + 1, FAMILY_WHY = { "Bases": "Les règles communes à toutes les ouvertures, et les pièges des premiers coups. À lire en premier.", "1. e4 e5": "Tu joues 1. e4 et les Noirs répondent 1… e5. Le centre s'ouvre vite, les pièces se développent facilement.", "1. d4": "Tu joues 1. d4. Le pion est protégé par la dame, le centre reste souvent fermé plus longtemps.", "Flanc": "Tu contrôles le centre à distance, avec un pion latéral.", "Contre 1. e4": "Tu as les Noirs et les Blancs ont joué 1. e4. Choisis une seule de ces défenses.", "Contre 1. d4": "Tu as les Noirs et les Blancs ont joué 1. d4. Choisis une seule de ces défenses." };
 const due = () => LESSONS.flatMap((L) => L.lines.map((v, i) => ({ L, i })).filter(({ i }) => isDue(card(L, i))));
 export function openingsView(root, param) {
   if (param === "explorateur") return explorer(root);
@@ -28,10 +37,12 @@ export function openingsView(root, param) {
 }
 function index(root) {
   const n = due().length, groups = new Map(); for (const L of LESSONS) groups.set(L.family, [...(groups.get(L.family) ?? []), L]);
-  root.append(pageHead("Ouvertures", `${LESSONS.length} cours, ${LESSONS.reduce((a, L) => a + L.lines.length, 0)} lignes. Chaque coup enseigné a été contrôlé par Stockfish 19.`, { piece: "pawn" }, h("div.row", n ? h("button.primary", { onclick: () => go("ouvertures", "revision") }, `Réviser ${plural(n, "ligne")}`) : null, h("button", { onclick: () => go("ouvertures", "explorateur") }, "Ouvrir l'explorateur"))));
-  for (const [f, list] of groups) root.append(h("section.group", h("h2", f), h("div.lessons", list.map((L) => {
+  root.append(pageHead("Ouvertures", `L'ouverture est la phase où l'on développe ses pièces et où l'on se dispute le centre. Ce cours contient ${LESSONS.length} chapitres et ${LESSONS.reduce((a, L) => a + L.lines.length, 0)} lignes. Chaque coup est expliqué.`, { image: "ouvertures" }, h("div.row", n ? h("button.primary", { onclick: () => go("ouvertures", "revision") }, `Réviser ${plural(n, "ligne")}`) : null, h("button", { onclick: () => go("ouvertures", "explorateur") }, "Ouvrir l'explorateur"))));
+  root.append(h("div.two", sect("Les cinq objectifs d'une ouverture", ol(["Contrôler le centre : les cases d4, e4, d5 et e5.", "Développer les cavaliers et les fous, une pièce par coup.", "Mettre le roi en sécurité par le roque, en général avant le dixième coup.", "Ne pas sortir la dame trop tôt : chaque attaque contre elle fait perdre un coup.", "Relier les tours : plus aucune pièce entre elles sur la première rangée."])),
+    sect("Comment travailler", ol(["Commence par le chapitre 1.", "Choisis ensuite une ouverture avec les Blancs, une défense contre 1. e4 et une contre 1. d4. Trois chapitres suffisent.", "Dans une ligne, lis d'abord les explications avec « Apprendre ».", "Rejoue la ligne de mémoire avec « S'entraîner ».", "Reviens quand l'application le demande : les révisions s'espacent de 1 jour à plusieurs mois."]), h("p.sub", "Tu ne sais pas quoi choisir ? Italienne avec les Blancs, Caro-Kann contre 1. e4, Slave contre 1. d4."))));
+  for (const [f, list] of groups) root.append(h("section.sect", h("h2", f), h("p.sub", FAMILY_WHY[f]), h("div.lessons", list.map((L) => {
     const known = L.lines.filter((_, i) => (card(L, i)?.box ?? 0) >= 1).length, fen = parseLine(L.lines[f === "Bases" ? 3 : 0].pgn)[Math.min(5, 99)].fen;
-    return h("button.lesson", { onclick: () => go("ouvertures", L.id) }, mini(fen, L.side), h("span.lt", h("b", L.name), h("span.sub", `${L.side === "w" ? "Avec les Blancs" : "Avec les Noirs"} · ${LEVEL[L.level]}`), h("span.desc", L.summary), h("span.meter", { style: { "--v": known / L.lines.length } }, h("i"), h("small", `${known} / ${L.lines.length} lignes sues`))));
+    return h("button.lesson", { onclick: () => go("ouvertures", L.id) }, mini(fen, L.side), h("span.lt", h("b", `${chapter(L)}. ${L.name}`), h("span.sub", `${L.side === "w" ? "Avec les Blancs" : "Avec les Noirs"} · ${LEVEL[L.level]}`), h("span.desc", L.summary), h("span.meter", { style: { "--v": known / L.lines.length } }, h("i"), h("small", `${known} / ${L.lines.length} lignes sues`))));
   }))));
 }
 /** Diagramme statique léger. */
@@ -41,11 +52,12 @@ export function mini(fen, side = "w") {
   return el;
 }
 function lesson(root, L) {
-  root.append(pageHead(L.name, L.summary, { piece: "pawn", back: h("button.back", { onclick: () => go("ouvertures") }, svg(ICON.prev), "Ouvertures") }),
-    h("div.two", h("section.panel", h("h2", "Plans et idées"), h("ul.ideas", L.ideas.map((t) => h("li", prose(t)))), h("p.sub", h("b", "Pour qui : "), L.why)),
-      h("section.panel", h("h2", "Lignes"), h("ol.linelist", L.lines.map((v, i) => { const c = card(L, i), side = v.side ?? L.side, steps = parseLine(v.pgn);
+  root.append(pageHead(L.name, L.summary, { no: `Chapitre ${chapter(L)}`, back: h("button.back", { onclick: () => go("ouvertures") }, svg(ICON.prev), "Ouvertures") }),
+    sect("1. Pour qui", h("p.def", L.why)), sect("2. Plans et idées", ul(L.ideas.map(prose))),
+    sect("3. Vocabulaire", h("p", "Une ligne est une suite de coups à connaître. « Sue » veut dire que tu l'as rejouée de mémoire sans faute. Un piège est une ligne où l'adversaire joue un mauvais coup qu'il faut savoir punir.")),
+      h("section.sect", h("h2", "4. Lignes à apprendre"), h("ol.linelist", L.lines.map((v, i) => { const c = card(L, i), side = v.side ?? L.side, steps = parseLine(v.pgn);
         return h("li", h("div", h("b", v.name), h("span.sub", [v.trap ? "Piège" : null, side !== L.side ? `vu avec les ${side === "w" ? "Blancs" : "Noirs"}` : null, plural(Math.ceil(steps.length / 2), "coup"), c ? (isDue(c) ? "à réviser" : `sue, révision dans ${plural(Math.max(1, Math.ceil((c.due - Date.now()) / 864e5)), "jour")}`) : "nouvelle"].filter(Boolean).join(" · ")), h("span.line", numbered(steps.slice(0, 8).map((s) => s.san), 0), " …")),
-          h("div.row", h("button" + (c ? "" : ".primary"), { onclick: () => go("ouvertures", `${L.id}-${i}-learn`) }, "Apprendre"), h("button" + (c ? ".primary" : ""), { onclick: () => go("ouvertures", `${L.id}-${i}-drill`) }, "S'entraîner"))); })))));
+          h("div.row", h("button" + (c ? "" : ".primary"), { onclick: () => go("ouvertures", `${L.id}-${i}-learn`) }, "Apprendre"), h("button" + (c ? ".primary" : ""), { onclick: () => go("ouvertures", `${L.id}-${i}-drill`) }, "S'entraîner"))); }))));
 }
 function trainer(root, L, i, mode, session = false) {
   const v = L.lines[i], side = v.side ?? L.side, steps = parseLine(v.pgn); let at = 0, errors = 0, tries = 0, alive = true, done = false;
@@ -63,7 +75,7 @@ function trainer(root, L, i, mode, session = false) {
   }
   function text() {
     const s = steps[at - 1];
-    swap(card, h("div.verdict.plain", h("div.vt", h("h3", s ? fr(s) : v.name), h("p", s ? (s.comment ? prose(s.comment) : s.color === side ? "Coup de la ligne." : "Réponse adverse.") : `${steps.length} demi-coups. Avance avec la flèche : le prochain coup est indiqué sur l'échiquier.`), at === steps.length ? h("p", h("b", "Fin de la ligne. "), "Rejoue-la maintenant de mémoire pour la fixer.") : null)));
+    swap(card, h("div.verdict.plain", h("div.vt", s ? h("span.who", s.color === side ? "Ton coup" : "Coup adverse") : null, h("h3", s ? fr(s) : v.name), s ? explainMove(s, side) : [h("p", `Tu as les ${side === "w" ? "Blancs" : "Noirs"}. La ligne compte ${plural(Math.ceil(steps.length / 2), "coup")}.`), h("p", "Avance avec la flèche. Avant chaque coup, essaie de le deviner : la flèche dessinée sur l'échiquier donne la réponse.")], at === steps.length ? h("p", h("b", "Fin de la ligne. "), "Rejoue-la maintenant de mémoire : c'est cette étape qui fixe la ligne.") : null)));
     swap(nav, iconBtn("first", "Début", () => step(-99)), iconBtn("prev", "Précédent", () => step(-1)), at === steps.length ? h("button.primary", { onclick: () => go("ouvertures", `${L.id}-${i}-drill`) }, "S'entraîner") : iconBtn("next", "Suivant", () => step(1), ".primary"));
   }
   function ask() {
@@ -73,26 +85,32 @@ function trainer(root, L, i, mode, session = false) {
     pos(side); swap(nav, h("button", { onclick: () => { errors++; board.arrows([[s.from, s.to]]); } }, "Montrer le coup"));
     if (!at) swap(card, h("div.verdict.plain", h("div.vt", h("h3", v.name), h("p", "Joue les coups de la ligne de mémoire. L'adversaire répond automatiquement."))));
   }
-  const say = (s) => s.comment && swap(card, h("div.verdict.plain", h("div.vt", h("h3", fr(s)), h("p", prose(s.comment)))));
+  const say = (s) => swap(card, h("div.verdict.plain", h("div.vt", h("span.who", s.color === side ? "Juste" : "Coup adverse"), h("h3", fr(s)), h("p", noteOf(s)))));
   function played(m) {
     const s = steps[at]; if (!s || done) return;
     if (m.san === s.san) { moveSound(m); board.arrows([]); board.clearBadges(); at++; pos(null); board.badge(s.to, kindOf(s)); say(s); ask(); return; }
     errors++; tries++; sound("miss"); const c = new Chess(fenAt(at)); c.move(m.san); board.set({ fen: c.fen(), lastMove: [m.from, m.to] }); board.badge(m.to, "miss");
-    swap(card, h("div.verdict", { style: { "--c": "#ee6b55" } }, h("div.vt", h("h3", `${san(m.san)} n'est pas le coup de cette ligne`), h("p", tries > 1 ? `Le coup attendu est ${san(s.san)}.` : "Essaie encore."))));
+    const show = (blocks) => swap(card, h("div.verdict.plain", h("div.vt", h("h3", `${san(m.san)} n'est pas le coup de cette ligne`), blocks ? explained(blocks) : null, tries > 1 ? h("p", h("b", `Le coup attendu est ${san(s.san)}. `), noteOf(s)) : h("p", "Cherche encore. Au deuxième essai, la réponse s'affiche."))));
+    show(); const k = at, n = tries; why(fenAt(at), m.san).then((b) => { if (alive && b && at === k && tries === n && !done) show(b); });
     setTimeout(() => { if (!alive) return; board.clearBadges(); pos(side); if (tries > 1) board.arrows([[s.from, s.to]]); }, 900);
+  }
+  /** Le moteur dit si le coup essayé est mauvais, ou seulement différent. */
+  async function why(fen, sanMove) {
+    const t = new Track("normal", fen); t.push(sanMove); const r = await t.verdict(0); if (!r) return null;
+    return weak(r.kind) || r.loss > 5 ? coach(r, { pov: side, hideBest: true }).slice(0, 1) : [{ label: "Ce coup est jouable", text: [`Il perd ${fmt(Math.max(0, r.loss), 1)} point${r.loss >= 2 ? "s" : ""} d'espérance de gain par rapport au meilleur coup, donc ce n'est pas une faute. Mais cette ligne étudie un autre plan.`] }];
   }
   function end() {
     done = true; const k = key(L, i), ok = errors === 0; S.lines[k] = review(S.lines[k], ok); if (!ok && !S.lines[k].box) S.lines[k].box = 0; save(); tally("lines"); sound(ok ? "win" : "book"); pos(null);
     const next = L.lines.findIndex((_, n) => n > i && !S.lines[key(L, n)]), left = due().filter((d) => !(d.L === L && d.i === i)).length;
-    swap(card, h("div.verdict.plain", h("div.vt", h("h3", ok ? "Ligne sue sans faute" : `Ligne terminée, ${plural(errors, "erreur")}`), h("p", ok ? `Prochaine révision dans ${plural(intervalDays(S.lines[k]), "jour")}.` : "Elle reste à réviser. Recommence-la tout de suite pour la fixer."), steps.at(-1).comment ? h("p", prose(steps.at(-1).comment)) : null)));
+    swap(card, h("div.verdict.plain", h("div.vt", h("h3", ok ? "Ligne sue sans faute" : `Ligne terminée, ${plural(errors, "erreur")}`), h("p", ok ? `Prochaine révision dans ${plural(intervalDays(S.lines[k]), "jour")}.` : "Elle reste à réviser. Recommence-la tout de suite pour la fixer."), h("p", h("b", `${fr(steps.at(-1))} : `), noteOf(steps.at(-1))))));
     swap(nav, h("button" + (ok ? "" : ".primary"), { onclick: () => { at = 0; errors = 0; done = false; board.clearBadges(); board.arrows([]); ask(); } }, "Recommencer"), session && left ? h("button.primary", { onclick: () => go("ouvertures", "revision") }, `Suivante (${left})`) : next > 0 ? h("button" + (ok ? ".primary" : ""), { onclick: () => go("ouvertures", `${L.id}-${next}-learn`) }, "Ligne suivante") : h("button", { onclick: () => go("ouvertures", L.id) }, "Retour au cours"));
   }
   if (mode === "learn") { pos(null); board.arrows([[steps[0].from, steps[0].to, steps[0].color === side ? "best" : "plan"]]); text(); } else ask();
-  return () => { alive = false; removeEventListener("keydown", keys); document.body.classList.remove("in-game"); board.destroy(); };
+  return () => { alive = false; removeEventListener("keydown", keys); document.body.classList.remove("in-game"); analyst().cancel(); board.destroy(); };
 }
 function explorer(root) {
   const c = new Chess(), board = new Board({ orientation: "w", onMove: (m) => play(m.san) }), bar = evalBar(), head = h("div.result"), table = h("div"), search = h("input", { type: "search", id: "open-search", placeholder: "Chercher une ouverture : Najdorf, B90…", oninput: () => find() }), found = h("ul.found"); let alive = true, book = null;
-  root.append(h("section.game.trainer", h("div.col-board", h("div.crumb", h("button.back", { onclick: () => go("ouvertures") }, svg(ICON.prev), "Ouvertures"), h("b", "Explorateur")), h("div.board-row", bar.el, h("div.holder", board.el)), h("div.tools", iconBtn("first", "Début", () => { c.reset(); draw(); }), iconBtn("prev", "Précédent", () => { c.undo(); draw(); }), iconBtn("flip", "Tourner", () => { board.flip(); bar.flip(board.orientation); }))), h("aside.col-side", search, found, head, table)));
+  root.append(h("section.game.trainer", h("div.col-board", h("div.crumb", h("button.back", { onclick: () => go("ouvertures") }, svg(ICON.prev), "Ouvertures"), h("b", "Explorateur")), h("div.board-row", bar.el, h("div.holder", board.el)), h("div.tools", iconBtn("first", "Début", () => { c.reset(); draw(); }), iconBtn("prev", "Précédent", () => { c.undo(); draw(); }), iconBtn("flip", "Tourner", () => { board.flip(); bar.flip(board.orientation); }))), h("aside.col-side", h("p.sub", "Joue des coups librement. Pour chaque position, le tableau donne les coups joués dans des parties réelles, leur fréquence et leurs résultats."), search, found, head, table)));
   document.body.classList.add("in-game");
   const play = (s) => { moveSound(c.move(s)); draw(); };
   const keys = (e) => { if (e.key === "ArrowLeft" && e.target.tagName !== "INPUT") { c.undo(); draw(); } }; addEventListener("keydown", keys);

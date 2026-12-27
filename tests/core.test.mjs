@@ -94,3 +94,18 @@ test("tactique : aucune position de partie réelle ne fait échouer la détectio
   const { hanging, motifs, sacrificeValue } = await import("../js/core/tactics.js"); let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let g = 0; g < 40; g++) { const c = new Chess(); while (!c.isGameOver() && c.history().length < 160) { const ms = c.moves({ verbose: true }), f = ms.filter((m) => m.captured || m.san.includes("+") || m.promotion), pool = f.length && rnd() < 0.5 ? f : ms, m = pool[Math.floor(rnd() * pool.length)], before = c.fen(); c.move(m); motifs(c.fen(), m); sacrificeValue(before, m, c.fen()); for (const h of hanging(c.fen(), m.color)) assert.equal(c.get(h.square).color, m.color); assert.equal(c.fen(), m.after); } }
 });
+
+test("explications : la réfutation, la fourchette et le sacrifice sont décrits correctement", async () => {
+  const { whyGood, whyBad, facts } = await import("../js/core/teach.js");
+  // 3. Dxh7 perd la dame contre la tour h8.
+  const c = new Chess(); for (const m of ["e4", "e5", "Qh5", "Nc6"]) c.move(m); const bad = whyBad(c.fen(), "Qxh7", [{ uci: "h8h7", score: { cp: 800 }, pv: ["h8h7"] }], { pov: "w", good: { pct: 50, now: 4 } });
+  assert.match(bad.text.join(" "), /tour h8.*Txh7.*ta dame est prise/); assert.match(bad.text.join(" "), /4 %.*50 %/);
+  assert.match(whyGood("r3k3/8/8/3N4/8/8/8/4K3 w q - 0 1", "Nc7+", { pov: "w" }).join(" "), /Fourchette : ton cavalier c7 attaque .*tour a8/);
+  // Le roi qui sort d'un échec n'est jamais « sacrifié ».
+  assert.equal(facts("4k3/8/8/8/1b6/8/r7/R3K3 w Q - 0 1", "Kf1").sacrifice, 0);
+});
+test("rubriques d'un coup jugé : une faute adverse à punir ne donne pas la solution", async () => {
+  const { judge } = await import("../js/core/judge.js"), { coach } = await import("../js/core/coach.js"), c = new Chess(); c.move("e4"); c.move("e5"); c.move("Nf3"); const fen = c.fen();
+  const v = judge({ fenBefore: fen, san: "Qg5", before: [{ uci: "b8c6", score: { cp: -20 }, pv: ["b8c6"] }, { uci: "g8f6", score: { cp: -25 }, pv: ["g8f6"] }], after: [{ uci: "f3g5", score: { cp: 850 }, pv: ["f3g5"] }], inBook: false, opening: null, prevMove: null, prevLoss: 0 });
+  assert.equal(v.kind, "blunder"); assert.doesNotMatch(JSON.stringify(coach(v, { pov: "w", quiz: true })), /Cxg5/); assert.match(JSON.stringify(coach(v, { pov: "w" })), /Cxg5/); assert.equal(coach(v, { pov: "b" }).at(-1).label, "À retenir");
+});

@@ -17,7 +17,7 @@ export function h(sel, attrs, ...kids) {
 }
 // Typographie française : espace insécable avant « : ; ? ! % », pour qu'un signe ne parte jamais seul à la ligne.
 // Un champ de texte garde le contenu exact, car il sert à copier des données.
-const typo = (el, t) => (el.localName === "textarea" ? t : t.replace(/ (?=[:;?!%»](\s|$))/g, "\u00a0"));
+const typo = (el, t) => (el.localName === "textarea" ? t : t.replace(/ (?=[:;?!%](\s|$)|»)|(?<=«) /g, "\u00a0"));
 export function add(el, kids) { for (const k of [kids].flat(9)) if (k !== null && k !== undefined && k !== false) el.append(k instanceof Node ? k : typo(el, String(k))); return el; }
 export const swap = (el, ...kids) => { el.replaceChildren(); return add(el, kids); };
 export const svg = (s) => { const t = document.createElement("template"); t.innerHTML = s.trim(); return t.content.firstChild; };
@@ -40,6 +40,8 @@ export function dialog(title, body, { actions = [], onclose } = {}) {
 }
 const i = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 export const ICON = {
+  pawn: i('<circle cx="12" cy="6" r="3.200"/><path d="M8.800 9.800h6.400M10.200 9.800c0 3.700-1 5.700-2.700 7.700h9c-1.700-2-2.700-4-2.700-7.700M6 21h12v-1.500a2 2 0 00-2-2H8a2 2 0 00-2 2z"/>'),
+  king: i('<path d="M12 2.500v5M9.800 4.700h4.400M7 17c-2.300-1.900-3.700-3.900-3.700-5.800 0-2 1.500-3.300 3.500-3.300 2.300 0 4.200 1.700 5.200 4.300 1-2.600 2.900-4.300 5.200-4.300 2 0 3.500 1.300 3.500 3.300 0 1.900-1.400 3.900-3.700 5.800zM7 17v4h10v-4"/>'),
   close: i('<path d="M6 6l12 12M18 6L6 18"/>'), play: i('<path d="M7 4.5v15l12-7.5z"/>'), book: i('<path d="M12 6.5C10 5 7 4.500 3.500 4.500v14C7 18.500 10 19 12 20.500c2-1.500 5-2 8.500-2v-14C17 4.500 14 5 12 6.500zM12 6.500v14"/>'),
   target: i('<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.500"/><path d="M12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4"/>'), flag: i('<path d="M5 21V4M5 4.500h12l-2.500 4 2.500 4H5"/>'),
   chart: i('<path d="M4 20h16M6 16l4-5 3.500 3L19 6"/>'), undo: i('<path d="M9 7L4.500 11.500 9 16M5 11.500h9a5 5 0 010 10h-2"/>'), bulb: i('<path d="M9 18h6M10 21h4M8.500 15A6 6 0 1115.500 15c-.8.700-1 1.500-1 2.500h-5c0-1-.2-1.800-1-2.500z"/>'),

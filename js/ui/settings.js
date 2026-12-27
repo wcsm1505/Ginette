@@ -8,6 +8,7 @@ import { native, post } from "./native.js";
 
 export function applySettings() {
   const t = S.settings.theme; document.documentElement.dataset.theme = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t;
+  document.querySelector('meta[name="theme-color"]').content = document.documentElement.dataset.theme === "dark" ? "#121212" : "#ffffff";
   post({ theme: t }); setFrench(S.settings.french);
 }
 export function settingsDialog(refresh) {

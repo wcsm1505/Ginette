@@ -6,7 +6,7 @@ import { fxHtml } from "./badges.js";
 import { CLASSES } from "../core/classify.js";
 
 const COLOR = { w: "white", b: "black" };
-const BRUSHES = { best: { key: "best", color: "#3fa34d", opacity: 0.9, lineWidth: 11 }, threat: { key: "threat", color: "#e5322d", opacity: 0.8, lineWidth: 10 }, plan: { key: "plan", color: "#4f8fe6", opacity: 0.8, lineWidth: 9 } };
+const BRUSHES = { best: { key: "best", color: "#111111", opacity: 0.82, lineWidth: 10 }, threat: { key: "threat", color: "#b3130f", opacity: 0.85, lineWidth: 10 }, plan: { key: "plan", color: "#111111", opacity: 0.45, lineWidth: 9 } };
 
 export class Board {
   constructor({ orientation = "w", onMove = null } = {}) {
@@ -16,7 +16,7 @@ export class Board {
     this.cg = Chessground(this.mount, {
       orientation: COLOR[orientation], coordinates: true, animation: { duration: 190 }, highlight: { lastMove: true, check: true }, addPieceZIndex: false,
       movable: { free: false, color: undefined, dests: new Map(), showDests: true, events: { after: (a, b) => this.#moved(a, b) } },
-      premovable: { enabled: false }, draggable: { showGhost: true, distance: 3 }, drawable: { enabled: true, brushes: { green: { key: "g", color: "#3fa34d", opacity: 0.9, lineWidth: 10 }, red: BRUSHES.threat, blue: BRUSHES.plan, yellow: { key: "y", color: "#f2b632", opacity: 0.9, lineWidth: 10 }, ...BRUSHES } },
+      premovable: { enabled: false }, draggable: { showGhost: true, distance: 3 }, drawable: { enabled: true, brushes: { green: { key: "g", color: "#111111", opacity: 0.9, lineWidth: 10 }, red: BRUSHES.threat, blue: BRUSHES.plan, yellow: { key: "y", color: "#666666", opacity: 0.9, lineWidth: 10 }, ...BRUSHES } },
     });
     // Largeur multiple de 8 : évite les interstices entre cases.
     this.ro = new ResizeObserver(() => { const w = Math.floor(this.el.parentElement?.clientWidth / 8) * 8; if (w && this.el.style.width !== w + "px") { this.el.style.width = w + "px"; this.cg.redrawAll(); this.#place(); if (this.pending) this.arrows(this.pending); } });
