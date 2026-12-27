@@ -17,6 +17,7 @@ export function settingsDialog(refresh) {
   const seg = (label, k, opts) => { const el = h("div.seg", { role: "radiogroup", "aria-label": label }), draw = () => swap(el, opts.map(([v, l]) => h("button", { role: "radio", "aria-checked": String(st[k] === v), onclick: () => { st[k] = v; apply(); draw(); } }, l))); draw(); return h("div.field", h("b", label), el); };
   dialog("Réglages", h("div.settings",
     check("sound", "Effets sonores", "Coups, prises, échecs et verdicts. Ils suivent le bouton silencieux de l'iPhone.", () => sound("start")),
+    check("voices", "Voix des personnages", "Ils marmonnent pendant que leur texte s'écrit. Ce ne sont pas de vrais mots."),
     native ? check("haptics", "Vibrations", "Une vibration par coup, plus forte sur une gaffe ou un coup brillant.") : null,
     check("live", "Indicateurs en direct", "Note chaque coup pendant la partie. S'applique à la prochaine partie."),
     check("opponentBadges", "Noter aussi les coups adverses", "Affiche la pastille sur les coups du personnage."),

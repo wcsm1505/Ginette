@@ -73,3 +73,5 @@ export const CHARACTERS = [
 export const characterById = (id) => CHARACTERS.find((c) => c.id === id);
 /** Le professeur de tactique. */
 export const PROF = { id: "prof", name: "La Reine rouge" };
+/** La Chenille présente les livres anciens. Elle ne joue pas de partie. */
+export const CATERPILLAR = { id: "chenille", name: "La Chenille" };

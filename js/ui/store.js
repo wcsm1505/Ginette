@@ -4,8 +4,8 @@ const KEY = "ginette.v1";
 const DEFAULTS = {
   elo: 800, eloGames: 0, eloLog: [], setup: false,
   puzzleElo: 800, puzzleCount: 0, puzzleOk: 0, puzzleSeen: [], themes: {},
-  settings: { sound: true, haptics: true, live: true, opponentBadges: true, evalBar: true, pause: true, french: true, level: "normal", theme: "auto" },
-  games: [], mistakes: [], lines: {}, endgames: {}, versus: {}, current: null, days: {},
+  settings: { sound: true, voices: true, haptics: true, live: true, opponentBadges: true, evalBar: true, pause: true, french: true, level: "normal", theme: "auto" },
+  games: [], mistakes: [], lines: {}, endgames: {}, classics: {}, seen: {}, versus: {}, current: null, days: {},
 };
 let state;
 try { const raw = JSON.parse(localStorage.getItem(KEY) ?? nativeBackup); state = { ...structuredClone(DEFAULTS), ...raw, settings: { ...DEFAULTS.settings, ...raw?.settings } }; } catch { state = structuredClone(DEFAULTS); }

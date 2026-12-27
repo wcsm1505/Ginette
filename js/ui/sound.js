@@ -59,3 +59,30 @@ export function sound(name, delay = 0) {
 /** Son d'un coup chess.js. */
 export function moveSound(m) { sound(m.san.endsWith("#") ? "mate" : m.san.endsWith("+") ? "check" : m.promotion ? "promote" : /[kq]/.test(m.flags) ? "castle" : m.captured ? "capture" : "move"); }
 export const SOUND_NAMES = Object.keys(SOUNDS);
+
+// ---------- Marmonnement des personnages ----------
+// Une syllabe = une source (corde vocale) filtrée par deux formants, qui dépendent de la voyelle écrite, plus un souffle pour la consonne.
+const FORMANTS = { a: [760, 1300], e: [450, 1500], é: [430, 1950], i: [290, 2250], o: [450, 900], u: [290, 1800], ou: [320, 760] };
+let voiceOut = null;
+/**
+ * Joue une syllabe. `v` : voix { f, s, type, rough, glide, breath, gain } ; `p` : hauteur relative ; `d` : durée en secondes.
+ */
+export function syllable(v, vowel, consonant, p = 1, d = 0.1) {
+  if (!S.settings.sound || !S.settings.voices || !ctx || ctx.state !== "running") return;
+  try {
+    if (!voiceOut) { voiceOut = ctx.createGain(); voiceOut.gain.value = VOICE_GAIN; voiceOut.connect(out); }
+    speakAt(ctx, voiceOut, noiseBuf, ctx.currentTime + 0.01, v, vowel, consonant, p, d);
+  } catch { /* le son n'est jamais bloquant */ }
+}
+export const VOICE_GAIN = 0.5;
+export function speakAt(ac, dest, nbuf, t, v, vowel, consonant, p, d) {
+  const f0 = v.f * p, [a, b] = FORMANTS[vowel] ?? FORMANTS.e, s = v.s ?? 1, g = ac.createGain(), o = ac.createOscillator(), hiss = /[szfvjcx]/.test(consonant ?? "");
+  let at = t;
+  if (hiss || /[tkpqdbg]/.test(consonant ?? "")) { const n = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain(), len = hiss ? 0.035 : 0.012; n.buffer = nbuf; nf.type = "bandpass"; nf.Q.value = 0.9; nf.frequency.value = (hiss ? 4200 : 2200) * Math.min(1.2, s); ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(0.16 * (v.breath ?? 1), t + 0.004); ng.gain.exponentialRampToValueAtTime(0.0001, t + len); n.connect(nf).connect(ng).connect(dest); n.start(t, Math.random() * 0.8, len + 0.01); at += len * 0.6; }
+  o.type = v.type ?? "sawtooth"; o.frequency.setValueAtTime(f0 * (v.glide?.[0] ?? 1.04), at); o.frequency.exponentialRampToValueAtTime(f0 * (v.glide?.[1] ?? 0.96), at + d);
+  if (v.rough) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = v.rough; lg.gain.value = f0 * 0.12; l.connect(lg).connect(o.frequency); l.start(at); l.stop(at + d + 0.05); }
+  for (const [fr, q, k] of [[a * s, 5, 1], [b * s, 7, 0.55]]) { const bp = ac.createBiquadFilter(), k1 = ac.createGain(); bp.type = "bandpass"; bp.frequency.value = fr; bp.Q.value = q; k1.gain.value = k; o.connect(bp).connect(k1).connect(g); }
+  const body = ac.createBiquadFilter(), bg = ac.createGain(); body.type = "lowpass"; body.frequency.value = Math.max(420, f0 * 1.6); bg.gain.value = 0.22; o.connect(body).connect(bg).connect(g);
+  const peak = v.gain ?? 1; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(peak, at + 0.012); g.gain.setValueAtTime(peak, at + d * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
+  g.connect(dest); o.start(at); o.stop(at + d + 0.02);
+}
