@@ -9,7 +9,7 @@ import { CLASSES, isError } from "../core/classify.js";
 import { characterById } from "../core/characters.js";
 import { moveLabel } from "../core/notation.js";
 import { badgeSvg } from "./badges.js";
-import { evalBar, verdictCard, moveList, iconBtn, strip, eloOf, pct1, pageHead } from "./parts.js";
+import { evalBar, qualityBar, underBoard, verdictCard, moveList, iconBtn, strip, eloOf, pct1, pageHead } from "./parts.js";
 import { winGraph } from "./chart.js";
 import { recordGame } from "./games.js";
 import { Chess } from "../../vendor/chess.js";
@@ -21,13 +21,13 @@ export function reviewView(root, id) {
   if (!g) return importPanel(root);
   const ch = characterById(g.opp), me = g.color ?? "w", opp = me === "w" ? "b" : "w", names = g.color ? { [me]: "Toi", [opp]: ch?.name ?? ((opp === "w" ? g.white : g.black) || "Adversaire") } : { w: g.white ?? "Blancs", b: g.black ?? "Noirs" };
   const track = Track.from(g.moves, S.settings.level), N = track.ply; let alive = true, at = 0, line = null;
-  const board = new Board({ orientation: me }), bar = evalBar(); bar.flip(me);
+  const board = new Board({ orientation: me }), bar = evalBar(), q = qualityBar(); bar.flip(me);
   const top = strip({ id: g.color ? g.opp : "x", name: names[opp], sub: ch ? String(eloOf(ch)) : "" }), bottom = strip({ id: "me", name: names[me] });
   const card = h("div.verdict-slot", { "aria-live": "polite" }), openEl = h("p.opening"), list = moveList(goTo), summary = h("div.summary"), prog = h("progress", { max: N, value: 0 }), status = h("div.progress", h("span", "Analyse en cours"), prog);
   const values = Array(N + 1).fill(null); values[0] = 52;
   const graph = winGraph({ values, marks: () => track.verdicts.map((v, i) => v && (isError(v.kind) || v.kind === "brilliant" || v.kind === "great") && { i: i + 1, color: CLASSES[v.kind].color }).filter(Boolean), label: (i) => (i ? moveLabel(i - 1, track.moves[i - 1].san) : "Départ"), onPick: goTo });
   const nav = h("div.tools", iconBtn("first", "Début", () => goTo(0)), iconBtn("prev", "Précédent", () => goTo(at - 1)), iconBtn("next", "Suivant", () => goTo(at + 1)), iconBtn("last", "Fin", () => goTo(N)), iconBtn("flip", "Tourner", () => { board.flip(); bar.flip(board.orientation); }));
-  root.append(h("section.game.review", h("div.col-board", top.el, h("div.board-row", bar.el, h("div.holder", board.el)), bottom.el, nav), h("aside.col-side", h("div.result", h("h2", g.color ? `${resultText(g)} contre ${names[opp]}` : `${names.w} – ${names.b}`), g.why ? h("p", `${g.why}. ${new Date(g.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`) : null), status, graph.el, openEl, card, list.el, summary, h("div.row", h("button", { onclick: copyPgn }, "Copier le PGN"), h("button", { onclick: () => go("progres") }, "Toutes les parties")))));
+  root.append(h("section.game.review", h("div.col-board", top.el, h("div.board-row", bar.el, h("div.holder", board.el)), underBoard(q.el), bottom.el, nav), h("aside.col-side", h("div.result", h("h2", g.color ? `${resultText(g)} contre ${names[opp]}` : `${names.w} – ${names.b}`), g.why ? h("p", `${g.why}. ${new Date(g.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`) : null), status, graph.el, openEl, card, list.el, summary, h("div.row", h("button", { onclick: copyPgn }, "Copier le PGN"), h("button", { onclick: () => go("progres") }, "Toutes les parties")))));
   document.body.classList.add("in-game");
   const keys = (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); goTo(at + d); } if (e.key === "Home") goTo(0); if (e.key === "End") goTo(N); };
   addEventListener("keydown", keys);
@@ -36,7 +36,7 @@ export function reviewView(root, id) {
     i = Math.max(0, Math.min(N, i)); if (i === at + 1) moveSound(track.moves[i - 1]); at = i; line = null;
     const m = track.moves[i - 1], v = track.verdicts[i - 1];
     board.set({ fen: track.fens[i], lastMove: m && [m.from, m.to] }); board.clearBadges();
-    if (v) board.badge(v.to, v.kind);
+    if (v) { board.badge(v.to, v.kind); q.set(v); } else if (i) q.wait(); else q.clear();
     board.arrows(v?.best && (isError(v.kind) || v.kind === "inaccuracy") ? [[v.best.uci.slice(0, 2), v.best.uci.slice(2, 4)]] : []);
     if (v) { if (["brilliant", "blunder"].includes(v.kind)) sound(v.kind, 0.1); verdictCard(card, v, { ply: i - 1, who: names[v.color], pov: g.color ?? null, actions: v.best && (isError(v.kind) || v.kind === "inaccuracy") ? [["Voir la suite sur l'échiquier", () => playLine(v)]] : [] }); }
     else swap(card, i ? h("p.sub", "Analyse de ce coup en cours…") : h("div.verdict.plain", h("div.vt", h("h3", "Comment lire l'analyse"), h("p", "La courbe donne l'espérance de gain des Blancs après chaque coup. Une chute brutale signale une faute."), h("p", "Avance avec les flèches ou touche un coup dans la liste : chaque coup est noté et expliqué."))));

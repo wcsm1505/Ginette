@@ -45,12 +45,6 @@ function index(root) {
     return h("button.lesson", { onclick: () => go("ouvertures", L.id) }, mini(fen, L.side), h("span.lt", h("b", `${chapter(L)}. ${L.name}`), h("span.sub", `${L.side === "w" ? "Avec les Blancs" : "Avec les Noirs"} · ${LEVEL[L.level]}`), h("span.desc", L.summary), h("span.meter", { style: { "--v": known / L.lines.length } }, h("i"), h("small", `${known} / ${L.lines.length} lignes sues`))));
   }))));
 }
-/** Diagramme statique léger. */
-export function mini(fen, side = "w") {
-  const rows = fen.split(" ")[0].split("/"), el = h("span.mini.cg-wrap"), N = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
-  rows.forEach((r, y) => { let x = 0; for (const c of r) { if (+c) { x += +c; continue; } const X = side === "w" ? x : 7 - x, Y = side === "w" ? y : 7 - y; el.append(h(`piece.${N[c.toLowerCase()]}.${c === c.toLowerCase() ? "black" : "white"}`, { style: { left: X * 12.5 + "%", top: Y * 12.5 + "%" } })); x++; } });
-  return el;
-}
 function lesson(root, L) {
   root.append(pageHead(L.name, L.summary, { no: `Chapitre ${chapter(L)}`, back: h("button.back", { onclick: () => go("ouvertures") }, svg(ICON.prev), "Ouvertures") }),
     sect("1. Pour qui", h("p.def", L.why)), sect("2. Plans et idées", ul(L.ideas.map(prose))),

@@ -255,7 +255,7 @@ export function candidates(fen) {
 /** Effet positionnel d'un coup : développement, centre, lignes ouvertes, attaques et défenses. */
 export function purpose(fenBefore, sanMove, { pov, short = false } = {}) {
   const f = facts(fenBefore, sanMove), { m, me, us, them } = f, before = new Chess(fenBefore), c = new Chess(f.fenAfter), out = [], home = us === "w" ? "1" : "8";
-  if (m.flags.includes("k") || m.flags.includes("q")) { const short0 = m.flags.includes("k"); out.push(`${short0 ? "Petit" : "Grand"} roque : le roi passe en ${m.to}, derrière ses pions, et la tour arrive en ${short0 ? "f" : "d"}${home}.`); }
+  if (m.flags.includes("k") || m.flags.includes("q")) { const short0 = m.flags.includes("k"); out.push(`${short0 ? "Petit" : "Grand"} roque : ${us === pov ? "ton" : "le"} roi passe en ${m.to}, derrière ses pions, et ${us === pov ? "ta" : "la"} tour arrive en ${short0 ? "f" : "d"}${home}.`); }
   else {
     if ("nb".includes(m.piece) && m.from[1] === home) out.push(`Développe ${nm({ type: m.piece, color: us }, pov)}.`);
     if (m.captured && !f.lostHere && !f.capture.defenders.length) out.push(`Prend ${nm(f.capture.piece, pov)}.`); else if (m.captured) out.push(`Prend ${nm(f.capture.piece, pov)}${f.capture.net === 0 ? ", et l'échange est équilibré" : ""}.`);
@@ -273,7 +273,7 @@ export function purpose(fenBefore, sanMove, { pov, short = false } = {}) {
   const freed = pieces(c, us).filter((p) => p.square !== m.to && "bq".includes(p.type) && p.square[1] === home && !a.get(p.square) && b.get(p.square)); if (freed.length && !m.flags.match(/[kq]/)) out.push(`Ouvre une ligne pour ${names(freed, pov)}.`);
   if (f.pin && !short) out.push(`Cloue ${nm(f.pin.first, pov)} sur ${nm(f.pin.behind, pov)}.`);
   if (f.mateThreat) out.push(`Menace ${san(f.mateThreat)}.`);
-  if (!out.length) out.push(m.piece === "p" ? `Avance le pion en ${m.to}.` : `Replace ${nm({ ...me, square: null }, pov)} en ${m.to}.`);
+  if (!out.length) out.push(m.piece === "p" ? `Avance ${nm({ ...me, type: "p", square: null }, pov)} en ${m.to}.` : `Replace ${nm({ ...me, square: null }, pov)} en ${m.to}.`);
   return out;
 }
 

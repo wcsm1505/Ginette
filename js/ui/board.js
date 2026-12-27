@@ -19,7 +19,7 @@ export class Board {
       premovable: { enabled: false }, draggable: { showGhost: true, distance: 3 }, drawable: { enabled: true, brushes: { green: { key: "g", color: "#111111", opacity: 0.9, lineWidth: 10 }, red: BRUSHES.threat, blue: BRUSHES.plan, yellow: { key: "y", color: "#666666", opacity: 0.9, lineWidth: 10 }, ...BRUSHES } },
     });
     // Largeur multiple de 8 : évite les interstices entre cases.
-    this.ro = new ResizeObserver(() => { const w = Math.floor(this.el.parentElement?.clientWidth / 8) * 8; if (w && this.el.style.width !== w + "px") { this.el.style.width = w + "px"; this.cg.redrawAll(); this.#place(); if (this.pending) this.arrows(this.pending); } });
+    this.ro = new ResizeObserver(() => { const w = Math.floor(this.el.parentElement?.clientWidth / 8) * 8; if (w && this.el.style.width !== w + "px") { this.el.style.width = w + "px"; this.el.closest(".col-board")?.style.setProperty("--bw", w + "px"); this.cg.redrawAll(); this.#place(); if (this.pending) this.arrows(this.pending); } });
     queueMicrotask(() => this.el.parentElement && this.ro.observe(this.el.parentElement));
   }
   /** @param o { fen, lastMove:[a,b], movable: "w"|"b"|"both"|null } */

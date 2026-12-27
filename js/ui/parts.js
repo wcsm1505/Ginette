@@ -15,9 +15,9 @@ import { S } from "./store.js";
 export const eloOf = (ch) => CALIBRATION.elo[ch.id]?.[0] ?? 1500;
 export const eloErr = (ch) => CALIBRATION.elo[ch.id]?.[1] ?? null;
 
-export function strip({ id, name, sub }) {
+export function strip({ id, name, sub, pic = true }) {
   const status = h("span.strip-status"), cap = h("span.captured");
-  const el = h("div.strip", h("span.pic", { html: avatar(id, 36) }), h("span.who", h("b", name), sub ? h("small", sub) : null), cap, status);
+  const el = h("div.strip", pic ? h("span.pic", { html: avatar(id, 36) }) : null, h("span.who", h("b", name), sub ? h("small", sub) : null), cap, status);
   return { el, status, captured(fen, color) { swap(cap, ...capturedBy(fen, color)); } };
 }
 const NAMES = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen" };
@@ -36,6 +36,19 @@ export function evalBar() {
   const fill = h("i"), txt = h("span"), el = h("div.evalbar", { role: "img", "aria-label": "Évaluation" }, fill, txt);
   return { el, set(score) { if (!score) return; const p = winPct(score); el.style.setProperty("--p", p.toFixed(1)); txt.textContent = formatScore(score).replace(/[+\-−]/, ""); txt.style.fontSize = txt.textContent.length > 2 && txt.textContent[0] === "M" ? "6.8px" : ""; el.classList.toggle("black-up", p < 50); el.setAttribute("aria-label", `Évaluation ${formatScore(score)}, espérance de gain des Blancs ${Math.round(p)} %`); }, final(p) { el.style.setProperty("--p", p); txt.textContent = p === 100 ? "1-0" : p === 0 ? "0-1" : "½"; el.classList.toggle("black-up", p < 50); }, flip(o) { el.classList.toggle("flipped", o === "b"); } };
 }
+/** Qualité d'un coup de 0 à 100 : précision calculée d'après l'espérance de gain perdue ; 100 pour le meilleur coup. */
+export const quality = (v) => (v.isBest || v.kind === "forced" ? 100 : Math.min(99, Math.round(v.accuracy)));
+/** Barre horizontale de la largeur de l'échiquier, remplie selon la qualité du coup. */
+export function qualityBar() {
+  const fill = h("i"), num = h("b"), what = h("span"), bar = h("div.qbar", { role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": "Qualité du coup" }, fill), el = h("div.quality", bar, h("div.qtext", what, num));
+  const put = (p, color, label, text) => { el.classList.remove("wait"); bar.style.setProperty("--q", p); bar.style.setProperty("--c", color ?? "var(--ink-2)"); bar.setAttribute("aria-valuenow", p); bar.setAttribute("aria-valuetext", text ? `${label}, ${text}` : "aucun coup"); swap(what, label ?? ""); swap(num, text ?? ""); };
+  const api = { el, clear() { put(0, null, "Qualité de ton coup"); }, wait() { put(0, null, "Je mesure ton coup"); el.classList.add("wait"); },
+    set(v, label) { if (!v) return api.clear(); const p = quality(v); put(p, CLASSES[v.kind].color, label ?? `${san(v.san)}, ${CLASSES[v.kind].label.toLowerCase()}`, p + " %"); },
+    raw(p, kind, label) { put(Math.round(p), CLASSES[kind].color, label, Math.round(p) + " %"); } };
+  api.clear(); return api;
+}
+/** Rangée sous l'échiquier, alignée sur lui. */
+export const underBoard = (el, bar = true) => h("div.board-row.under" + (bar ? "" : ".nobar"), bar ? h("span") : null, h("div.holder", el));
 /** Lien vers un chapitre du cours de tactique. */
 export function chapterLink(id) { const c = CHAPTERS.find((x) => x.id === id); return c ? h("a", { href: "#tactique-" + id }, `Chapitre ${chapterNo(id) + 1}, ${c.name.replace(/^./, (x) => x.toLowerCase())}`) : null; }
 /** Rubriques d'explication : [{ label, text[], rule }]. */
@@ -48,6 +61,8 @@ export function verdictCard(el, v, { ply, who, actions = [], pov = null, quiz = 
     h("div.vt", h("h3", h("span.mv", moveLabel(ply, v.san)), " : ", c.label.toLowerCase()), who ? h("small", who) : null,
       actions.length ? h("div.row", actions.map(([l, f, k]) => h("button.small" + (k ?? ""), { onclick: f }, l))) : null, explained(blocks ?? coach(v, { pov, quiz })))));
 }
+/** Rappel d'un coup jugé, sous l'échiquier : marque et coup. Toucher ouvre l'explication. */
+export const chip = (v, onclick, on) => { const c = CLASSES[v.kind]; return h("button.chip" + (on ? ".on" : ""), { onclick, "aria-label": `${san(v.san)}, ${c.label.toLowerCase()} : expliquer`, title: "Expliquer ce coup" }, h("span.mb", { html: badgeSvg(v.kind) }), h("b", san(v.san)), h("small", c.label.toLowerCase())); };
 /** Le professeur prend la parole : portrait, titre, contenu. */
 export const profCard = (title, ...body) => h("div.verdict.plain", h("span.pic", { html: avatar(PROF.id, 52) }), h("div.vt", h("h3", title), body));
 export function moveList(onPick) {
@@ -99,3 +114,9 @@ export function ruler(chars, { selected, onSelect, me }) {
 }
 export const versusText = (id) => { const v = S.versus[id]; return v ? `${v[0]} V · ${v[1]} N · ${v[2]} D` : "Jamais affronté"; };
 export const pct1 = (x) => (x === null || x === undefined ? "—" : fmt(x, 0) + " %");
+/** Diagramme statique léger. */
+export function mini(fen, side = "w") {
+  const rows = fen.split(" ")[0].split("/"), el = h("span.mini.cg-wrap"), N = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+  rows.forEach((r, y) => { let x = 0; for (const c of r) { if (+c) { x += +c; continue; } const X = side === "w" ? x : 7 - x, Y = side === "w" ? y : 7 - y; el.append(h(`piece.${N[c.toLowerCase()]}.${c === c.toLowerCase() ? "black" : "white"}`, { style: { left: X * 12.5 + "%", top: Y * 12.5 + "%" } })); x++; } });
+  return el;
+}

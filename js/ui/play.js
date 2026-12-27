@@ -1,5 +1,5 @@
 // Écran « Jouer » : choix du personnage puis partie avec indicateurs.
-import { h, add, swap, dialog, toast, plural } from "./dom.js";
+import { h, add, swap, dialog, plural } from "./dom.js";
 import { S, save, tally } from "./store.js";
 import { Board } from "./board.js";
 import { sound, moveSound } from "./sound.js";
@@ -13,7 +13,14 @@ import { Track, whiteScore } from "./annotate.js";
 import { openingBook } from "../core/openings.js";
 import { update, expected, band } from "../core/elo.js";
 import { san } from "../core/notation.js";
-import { strip, evalBar, verdictCard, moveList, iconBtn, ruler, eloOf, eloErr, versusText, pageHead, pct1, sect, ol, profCard } from "./parts.js";
+import { purpose, sanLine } from "../core/teach.js";
+import { weak } from "../core/coach.js";
+import { tell } from "../core/tell.js";
+import { voiced } from "../core/speech.js";
+import { LINES } from "../../data/lines.js";
+import { Chess } from "../../vendor/chess.js";
+import { talker, fold } from "./speak.js";
+import { strip, evalBar, qualityBar, underBoard, chip, moveList, iconBtn, ruler, eloOf, eloErr, versusText, pageHead, pct1, sect, ol } from "./parts.js";
 import { MEASURED } from "../../data/measured.js";
 import { recordGame } from "./games.js";
 import { go } from "./router.js";
@@ -68,76 +75,110 @@ export function levelCard(done) {
 }
 
 // ---------- Partie ----------
+const pick = (x, n) => (Array.isArray(x) ? x[n % x.length] : x);
 function gameView(root, g) {
-  const ch = characterById(g.opp), me = g.color, opp = me === "w" ? "b" : "w", track = Track.from(g.moves, S.settings.level);
-  let alive = true, gen = 0, over = false, view = null, paused = false, opening = null;
-  const board = new Board({ orientation: me, onMove: userMove }), bar = evalBar(); bar.flip(me);
-  const top = strip({ id: ch.id, name: ch.name, sub: String(eloOf(ch)) }), bottom = strip({ id: "me", name: "Toi", sub: String(S.elo) });
-  const card = h("div.verdict-slot", { "aria-live": "polite" }), openEl = h("p.opening"), list = moveList((p) => browse(p));
+  const ch = characterById(g.opp), me = g.color, opp = me === "w" ? "b" : "w", track = Track.from(g.moves, S.settings.level), L = LINES[ch.id];
+  let alive = true, gen = 0, over = false, view = null, paused = false, named = "", lastMine = null, lastOpp = null, shown = null, demo = 0;
+  const board = new Board({ orientation: me, onMove: userMove }), bar = evalBar(), q = qualityBar(); bar.flip(me);
+  const top = strip({ id: ch.id, name: ch.name, sub: String(eloOf(ch)), pic: false }), bottom = strip({ id: "me", name: "Toi", sub: String(S.elo), pic: false });
+  const acts = h("div.row.acts"), chips = h("div.chips"), openEl = h("p.opening"), list = moveList((p) => browse(p));
+  const talk = talker(ch.id, { cls: ".lead", head: top.el, slot: acts, max: 125, size: 84 });
   const tools = h("div.tools", iconBtn("prev", "Menu", () => go("jouer"), ".quit"), iconBtn("bulb", "Indice", hint), iconBtn("undo", "Reprendre", takeback), iconBtn("flip", "Tourner", () => { board.flip(); bar.flip(board.orientation); }), iconBtn("flag", "Abandonner", resign));
-  const el = h("section.game", h("div.col-board", top.el, h("div.board-row" + (g.live && S.settings.evalBar ? "" : ".nobar"), bar.el, h("div.holder", board.el)), bottom.el), h("aside.col-side", openEl, card, list.el, tools));
+  const el = h("section.game.talking-game", talk.el, h("div.col-board", h("div.board-row" + (g.live && S.settings.evalBar ? "" : ".nobar"), bar.el, h("div.holder", board.el)), g.live ? underBoard(q.el, S.settings.evalBar) : null, bottom.el), h("aside.col-side", chips, acts, openEl, list.el, tools));
   root.append(el); document.body.classList.add("in-game", "in-play");
-  warm(ch); refresh(); if (track.ply) { resumed(); replayVerdicts(); } else intro();
+  warm(ch); refresh(); if (track.ply) { talk.say(track.turn === me ? "Te revoilà. C'est à toi de jouer." : "Te revoilà. C'est à moi."); replayVerdicts(); } else talk.say([L.hello, me === "w" ? "À toi de commencer." : "Je commence."].join(" "));
   const keys = (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "ArrowLeft") browse((view ?? track.ply) - 1); if (e.key === "ArrowRight") browse((view ?? track.ply) + 1); };
   addEventListener("keydown", keys);
   turn();
 
-  function intro() { swap(card, h("div.verdict.plain", h("span.pic", { html: avatar(ch.id, 40) }), h("div.vt", h("h3", me === "w" ? "À toi de jouer" : `${ch.name} commence`), h("p", ch.goal)))); }
-  function resumed() { swap(card, h("div.verdict.plain", h("span.pic", { html: avatar(ch.id, 40) }), h("div.vt", h("h3", "Reprise de la partie"), h("p", track.turn === me ? "C'est à toi de jouer. Relis d'abord le dernier coup adverse : que menace-t-il ?" : `${ch.name} réfléchit.`)))); }
+  const spoken = { pov: me, speaker: opp };
+  function drawChips() { const i = view ?? track.ply, v = (k) => (g.live || over ? track.verdicts[k] : null), a = view !== null || track.turn !== me || over ? i - 1 : i - 2; swap(chips, [a, a + 1].filter((k) => k >= 0 && k < i).map((k) => v(k) && chip(v(k), () => explain(v(k), k), shown === k))); }
+  /** La barre montre la qualité du dernier coup du joueur, ou du coup consulté. */
+  function drawQuality() { const i = view ?? track.ply; let k = i - 1; if (view === null) while (k >= 0 && track.moves[k].color !== me) k--; const v = track.verdicts[k]; if (k < 0) q.clear(); else if (v) q.set(v); else q.wait(); }
   function refresh() {
     const i = view ?? track.ply, m = track.moves[i - 1], canMove = !over && !paused && view === null && track.turn === me;
     board.set({ fen: track.fens[i], lastMove: m && [m.from, m.to], movable: canMove ? me : null });
     top.captured(track.fens[i], opp); bottom.captured(track.fens[i], me);
-    list.render(track, i, { hide: !g.live && !over });
-    openingBook().then((b) => { if (!alive || !b) return; const n = b.nameOf(track.fens.slice(0, i + 1)); opening = n; openEl.textContent = n ? `${n[1]} · ${n[0]}` : ""; });
-    if (view !== null) { board.clearBadges(); board.arrows([]); const v = track.verdicts[i - 1]; if (v && (g.live || over)) { board.badge(v.to, v.kind, { quiet: true }); verdictCard(card, v, { ply: i - 1, who: v.color === me ? null : ch.name, pov: me }); } }
+    list.render(track, i, { hide: !g.live && !over }); drawChips(); drawQuality();
+    openingBook().then((b) => { if (!alive || !b) return; const n = b.nameOf(track.fens.slice(0, i + 1)); openEl.textContent = n ? `${n[1]} · ${n[0]}` : ""; });
+    if (view !== null) { board.clearBadges(); board.arrows([]); const v = track.verdicts[i - 1]; if (v && (g.live || over)) { board.badge(v.to, v.kind, { quiet: true }); explain(v, i - 1); } else talk.hush(); }
   }
-  async function browse(p) { p = Math.max(0, Math.min(track.ply, p)); view = p === track.ply ? null : p; board.clearBadges(); refresh(); if (view === null) showLast(); }
-  function showLast() { board.arrows([]); const v = track.verdicts[track.ply - 1]; if (g.live && v) { board.badge(v.to, v.kind, { quiet: true }); verdictCard(card, v, { ply: track.ply - 1, who: v.color === me ? null : ch.name, pov: me, quiz: quizOf(v), actions: actionsFor(v) }); } }
-  async function replayVerdicts() { if (!g.live) return; const t = ++gen; gen = t; for (let i = 0; i < track.ply && alive; i++) await track.verdict(i); if (alive) { list.render(track, track.ply); if (view === null) showLast(); evalNow(); } }
+  async function browse(p) { demo++; p = Math.max(0, Math.min(track.ply, p)); view = p === track.ply ? null : p; board.clearBadges(); refresh(); if (view === null) showLast(); }
+  function showLast() { board.arrows([]); const v = track.verdicts[track.ply - 1]; if (g.live && v) { board.badge(v.to, v.kind, { quiet: true }); speak(v, track.ply - 1); } else talk.hush(); }
+  async function replayVerdicts() { if (!g.live) return; const t = ++gen; gen = t; for (let i = 0; i < track.ply && alive; i++) await track.verdict(i); if (alive) { list.render(track, track.ply); drawChips(); drawQuality(); const v = track.verdicts[track.ply - 1]; if (v && view === null) board.badge(v.to, v.kind, { quiet: true }); evalNow(); } }
   function persist() { g.moves = track.sans; S.current = over ? null : g; save(); }
   async function evalNow() { const k = track.ply, l = await track.lines(k); if (alive && k === track.ply && l?.length) bar.set(whiteScore(l, track.fens[k])); }
 
   function userMove(m) {
     if (!alive || over || paused || track.turn !== me) return;
-    board.clearBadges(); board.arrows([]); swap(card);
+    demo++; board.clearBadges(); board.arrows([]); shown = null; talk.think();
     track.push(m.san); moveSound(m); persist(); refresh(); after(track.ply - 1);
   }
   async function after(i) {
     const t = ++gen, mine = track.moves[i].color === me;
-    if (track.chess.isGameOver()) { if (g.live) { const v = await track.verdict(i); if (v && t === gen && alive) show(v, i); } return finish(); }
+    if (track.chess.isGameOver()) { if (g.live) { const v = await track.verdict(i); if (v && t === gen && alive) show(v, i, { mute: true }); } return finish(); }
     if (g.live) {
       const pending = track.verdict(i);
       if (mine) {
-        // On laisse au joueur le temps de lire le verdict avant la réponse adverse.
+        // Le personnage réagit au coup du joueur avant de répondre.
         const v = await Promise.race([pending, wait(4000)]);
         if (t !== gen || !alive) return;
         if (v) {
           show(v, i);
           if (S.settings.pause && (v.kind === "blunder" || v.kind === "miss")) { paused = true; refresh(); return; }
-          await wait(["brilliant", "great"].includes(v.kind) ? 1100 : 550); if (t !== gen || !alive) return;
+          await wait(["brilliant", "great"].includes(v.kind) ? 900 : 350); await talk.spoken(2600); if (t !== gen || !alive) return;
         } else pending.then((x) => x && alive && show(x, i));
-      } else pending.then((v) => { if (v && alive && t === gen && S.settings.opponentBadges) show(v, i); else if (alive) list.render(track, view ?? track.ply); });
+      } else {
+        const v = await Promise.race([pending, wait(1600)]); if (!alive || t !== gen) return;
+        if (v && S.settings.opponentBadges) show(v, i); else { effect(i); pending.then((x) => { if (!x || !alive) return; if (t === gen && S.settings.opponentBadges && isError(x.kind)) show(x, i); else { list.render(track, view ?? track.ply); drawChips(); } }); }
+      }
       evalNow();
-    } else analyst().get(track.fens[i], S.settings.level);
+    } else { if (!mine) effect(i); analyst().get(track.fens[i], S.settings.level); }
     turn();
   }
+  /** Le personnage commente son propre coup, sans le juger. */
+  function effect(i) { const m = track.moves[i], e = purpose(track.fens[i], m.san, { pov: me }).map((x) => voiced(x, { speaker: opp, actor: "je" })); talk.say(e[0] ?? `Je joue ${san(m.san)}.`); }
   // Après une faute adverse, l'élève cherche d'abord ; l'explication complète s'ouvre à sa demande.
   const quizOf = (v) => v.color !== me && isError(v.kind) && !over && track.turn === me && !g.shown?.includes(track.ply);
-  function actionsFor(v) {
-    if (v && quizOf(v)) return [["Donner la réponse", () => { g.helped = true; (g.shown ??= []).push(track.ply); showLast(); }]];
-    if (!v || v.color !== me || over) return [];
-    const err = isError(v.kind) || v.kind === "inaccuracy", a = [];
-    if (paused) a.push(["Réessayer", () => { paused = false; takeback(); }, ".primary"], ["Continuer", () => { paused = false; verdictCard(card, v, { ply: track.ply - 1, pov: me, actions: actionsFor(v) }); refresh(); turn(); }]);
-    if (err && v.best) a.push(["Voir le meilleur coup", () => { g.helped = true; board.set({ fen: v.fenBefore, movable: null }); board.clearBadges(); board.arrows([[v.best.uci.slice(0, 2), v.best.uci.slice(2, 4)]]); toast(`Meilleur coup : ${san(v.best.san)}`); const at = track.ply; setTimeout(() => { if (alive && track.ply === at) { refresh(); if (view === null) showLast(); } }, 2600); }]);
+  const reveal = () => { g.helped = true; (g.shown ??= []).push(track.ply); explain(track.verdicts[track.ply - 1], track.ply - 1); };
+  /** Explication complète d'un coup, page par page. */
+  function explain(v, i) {
+    if (quizOf(v) && i === track.ply - 1) return speak(v, i);
+    const x = tell(v, { ...spoken, full: true }); shown = i; drawChips(); talk.say(x.pages, { actions: actionsFor(v, i, x.chapter) });
+  }
+  function actionsFor(v, i, chapter) {
+    const a = [], mine = v.color === me, last = i === track.ply - 1;
+    if (quizOf(v) && last) return [["Donner la réponse", reveal]];
+    if (paused && last) a.push(["Réessayer", () => { paused = false; takeback(); }, ".primary"], ["Continuer", () => { paused = false; talk.think(); refresh(); turn(); }]);
+    if (mine && weak(v.kind) && v.best) a.push(["Montre-moi", () => play(v)]);
+    if (chapter !== undefined) { if (chapter) a.push(["La leçon", () => go("tactique", chapter)]); } else if (weak(v.kind)) a.push(["Pourquoi ?", () => explain(v, i)]);
     return a;
   }
-  function show(v, i) {
+  /** Le meilleur coup et sa suite se jouent sur l'échiquier, puis la partie revient. */
+  async function play(v) {
+    const n = ++demo, c = new Chess(v.fenBefore), l = sanLine(v.fenBefore, v.pv, 4), at = track.ply, go2 = () => alive && demo === n && track.ply === at; if (!over) g.helped = true;
+    board.clearBadges(); board.arrows([]); board.set({ fen: v.fenBefore, movable: null }); talk.say(`Regarde : ${san(l[0])}.`);
+    for (const s of l) { await wait(900); if (!go2()) return; const m = c.move(s); moveSound(m); board.set({ fen: c.fen(), lastMove: [m.from, m.to], movable: null }); }
+    await wait(1500); if (!go2()) return; refresh(); if (view === null) { board.badge(v.to, v.kind, { quiet: true }); const x = tell(v, { ...spoken, full: true }); talk.say(x.pages.find((p) => /^Il fallait/.test(p)) ?? x.pages[0], { actions: actionsFor(v, track.verdicts.indexOf(v), x.chapter) }); }
+  }
+  /** Réaction parlée à un coup qui vient d'être joué. */
+  function speak(v, i) {
+    const n = i >> 1, short = () => tell(v, spoken).pages[0] ?? "", mood = { blunder: "shout", brilliant: "shout", miss: "shout" }[v.kind];
+    if (v.color !== me) {
+      if (quizOf(v)) return talk.say([L.oops, "Qu'est-ce que je ne défends plus ? Cherche tes échecs, puis tes prises."].join(" "), { actions: actionsFor(v, i) });
+      return isError(v.kind) ? explain(v, i) : weak(v.kind) ? effect(i) : talk.say(short());
+    }
+    if (v.kind === "book") { const o = v.opening?.replace(/ \(.*/, "").split(":")[0].trim(); if (o && o !== named && i > 1) { named = o; return talk.say(`${o}. Je connais.`); } return; }
+    if (v.kind === "brilliant") return talk.say(`${L.wow} ${short()}`, { mood });
+    if (v.kind === "great") return talk.say(`${pick(L.good, n)} ${short()}`);
+    if (weak(v.kind)) return talk.say(`${isError(v.kind) ? pick(L.bad, n) + " " : ""}${short()}`, { mood, actions: actionsFor(v, i) });
+    if (v.kind === "best" && n % 3 === 2) return talk.say(`${pick(L.good, n)} ${short()}`);
+  }
+  function show(v, i, { mute } = {}) {
     if (view !== null) { list.render(track, view); return; }
     board.clearBadges(v.color === me ? 0 : 1); board.badge(v.to, v.kind); sound(v.kind, 0.12);
     paused = S.settings.pause && v.color === me && (v.kind === "blunder" || v.kind === "miss") && !track.chess.isGameOver();
-    verdictCard(card, v, { ply: i, who: v.color === me ? null : ch.name, pov: me, quiz: quizOf(v), actions: actionsFor(v) });
-    list.render(track, track.ply);
+    drawChips(); drawQuality(); if (!mute) speak(v, i); list.render(track, track.ply);
   }
   async function turn() {
     if (over || paused || !alive) return;
@@ -147,19 +188,19 @@ function gameView(root, g) {
     await wait(Math.max(0, 480 + Math.random() * 500 - (Date.now() - t0)));
     top.status.textContent = ""; top.el.classList.remove("thinking");
     if (!m || t !== gen || !alive || over || track.turn === me) return;
-    track.push(m.san); moveSound(m); persist(); refresh(); after(track.ply - 1);
+    demo++; track.push(m.san); moveSound(m); shown = null; persist(); refresh(); after(track.ply - 1);
   }
   async function hint() {
     if (over || paused || track.turn !== me || view !== null) return;
     g.helped = true; const k = track.ply, l = await track.lines(k); if (!l?.length || k !== track.ply) return;
-    const u = l[0].uci, stage = g.hint === k ? 2 : 1; g.hint = k;
+    const u = l[0].uci, stage = g.hint === k ? 2 : 1; g.hint = k; const c = new Chess(track.fens[k]), m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
     board.arrows([stage === 1 ? [u.slice(0, 2), undefined, "plan"] : [u.slice(0, 2), u.slice(2, 4)]]);
-    toast(stage === 1 ? "Pièce à jouer entourée. Encore un indice pour le coup complet." : "Coup conseillé par Stockfish."); persist();
+    talk.say(stage === 1 ? "Un indice ? Bon. Regarde la pièce entourée." : `D'accord : ${san(m.san)}. ${purpose(track.fens[k], m.san, { pov: me }).slice(0, 1).map((x) => voiced(x, { speaker: opp, actor: "il" })).join("")}`, { actions: stage === 1 ? [["Le coup complet", hint]] : [] }); persist();
   }
   function takeback() {
-    if (over || !track.ply) return; g.helped = true; gen++; cancelOpponent(); paused = false; view = null;
+    if (over || !track.ply) return; g.helped = true; gen++; demo++; cancelOpponent(); paused = false; view = null; shown = null;
     track.pop(track.turn === me ? 2 : 1); if (track.turn !== me && track.ply) track.pop(1);
-    board.clearBadges(); board.arrows([]); swap(card); top.status.textContent = ""; top.el.classList.remove("thinking"); sound("move"); persist(); refresh(); turn();
+    board.clearBadges(); board.arrows([]); top.status.textContent = ""; top.el.classList.remove("thinking"); sound("move"); persist(); refresh(); talk.say("D'accord, reprends ce coup."); turn();
   }
   function resign() { if (over) return; if (!track.ply) { S.current = null; save(); return go("jouer"); } dialog("Abandonner la partie ?", h("p", `${ch.name} gagne et ton Elo est ajusté.`), { actions: [["Continuer la partie"], ["Abandonner", () => finish("resign"), ".danger"]] }); }
 
@@ -174,7 +215,7 @@ function gameView(root, g) {
     const rec = { id: Date.now().toString(36), date: Date.now(), opp: ch.id, color: me, res: result, why: reason, moves: track.sans, elo: [before, S.elo] };
     bar.final(result === 0.5 ? 50 : (result === 1) === (me === "w") ? 100 : 0);
     S.current = null; S.setup = true; recordGame(rec, null); tally("games");
-    refresh(); setTimeout(() => sound(result === 1 ? "win" : result === 0 ? "lose" : "draw"), 650);
+    refresh(); setTimeout(() => sound(result === 1 ? "win" : result === 0 ? "lose" : "draw"), 650); setTimeout(() => alive && talk.say(result === 1 ? L.lose : result === 0 ? L.win : L.draw), 1300);
     const acc = h("p.sub", "Calcul de la précision…"), title = result === 1 ? `Victoire contre ${ch.name}` : result === 0 ? `${ch.name} gagne` : `Nulle contre ${ch.name}`;
     swap(tools, h("button.primary", { onclick: () => go("analyse", rec.id) }, "Analyser la partie"), h("button", { onclick: () => { S.current = { opp: ch.id, color: opp, moves: [], helped: false, live: S.settings.live, at: Date.now() }; save(); go("jouer", "partie"); } }, "Revanche"), h("button", { onclick: () => go("jouer") }, "Changer d'adversaire"));
     el.querySelector(".col-side").prepend(h("div.result", h("h2", title), h("p", reason, counted ? `. Ton Elo : ${before} → ${S.elo}.` : ". Partie avec aide : Elo inchangé."), acc));
@@ -183,5 +224,5 @@ function gameView(root, g) {
     const a = track.accuracy(me), b = track.accuracy(opp); acc.textContent = `Précision : toi ${pct1(a)}, ${ch.name} ${pct1(b)}.`;
     list.render(track, view ?? track.ply); recordGame(rec, track);
   }
-  return () => { alive = false; gen++; removeEventListener("keydown", keys); document.body.classList.remove("in-game", "in-play"); analyst().cancel(); cancelOpponent(); board.destroy(); };
+  return () => { alive = false; gen++; removeEventListener("keydown", keys); document.body.classList.remove("in-game", "in-play"); analyst().cancel(); cancelOpponent(); board.destroy(); talk.stop(); };
 }
