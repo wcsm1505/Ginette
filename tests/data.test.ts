@@ -21,6 +21,7 @@ import { NOTES } from "../src/data/opening-notes.ts";
 import { RABBIT } from "../src/data/rabbit.ts";
 import { CHAPTERS, PARTS } from "../src/data/tactics.ts";
 import type { PieceSymbol, Square } from "../src/types.ts";
+import { HOME, iconOf, RECORDS, SECTIONS } from "../src/ui/sections.ts";
 
 interface PuzzleFile { themes: string[]; puzzles: [id: string, fen: string, moves: string, elo: number, themes: number[]][] }
 const file = (path: string): URL => new URL("../public/" + path, import.meta.url);
@@ -174,5 +175,16 @@ describe("personnages", () => {
       expect(react.length, id).toBeGreaterThanOrEqual(2);
       expect(first.length, id).toBeGreaterThan(20);
     }
+  });
+});
+
+describe("icônes", () => {
+  test("donne à chaque page l'icône de son entrée de menu", () => {
+    for (const { page, icon, sub = [] } of [HOME, ...SECTIONS, ...RECORDS]) {
+      expect(iconOf(page), page).toBe(icon);
+      for (const { to, icon: own, label } of sub) if (to.includes("-")) expect(iconOf(to), label).toBe(own);
+    }
+    expect(iconOf("finales-dame-exercice")).toBe("queen");
+    expect(iconOf("livres-developper")).toBe("books");
   });
 });

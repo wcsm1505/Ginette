@@ -8,6 +8,8 @@ import { moveSound, sound } from "../sound.ts";
 import { badgeSvg } from "../badges.ts";
 import { Talker, type Mood } from "../talker.ts";
 import { addGame, newId, saveAnalysis } from "../games.ts";
+import { MENU } from "../menu-icons.ts";
+import { iconOf, MODES } from "../sections.ts";
 import { startGame } from "./setup.ts";
 import { MoveList } from "../components/move-list.ts";
 import { PlayerBar } from "../components/player-bar.ts";
@@ -37,7 +39,6 @@ import type { Character, Color, Kind, Move, Verdict } from "../../types.ts";
 
 /** Une partie plus courte, ou jouée avec de l'aide, ne change pas l'Elo. */
 const MIN_RATED_PLIES = 6;
-const MODE_NAME = { guide: "Partie guidée", amical: "Partie amicale", defi: "Défi" } as const;
 /** Temps maximal laissé à l'analyse avant que le personnage réponde, en ms. */
 const VERDICT_WAIT = 4000;
 
@@ -94,7 +95,7 @@ class GamePage {
     this.talker = new Talker(foe.id, { max: 125 });
     this.closing = new Talker(foe.id);
     this.table = new Table(root, {
-      kind: "game", title: MODE_NAME[game.mode], back: { label: "Jouer", go: () => go("jouer") },
+      kind: "game", title: MODES[game.mode].label, icon: MODES[game.mode].icon, back: { label: "Jouer", go: () => go("jouer") },
       top: this.top, bottom: this.bottom, evaluation: game.mode === "guide", quality: this.live,
       orientation: this.me, onMove: (m) => this.play(m),
     });
@@ -508,8 +509,8 @@ class GamePage {
       h("button.icon", { onclick: close, "aria-label": "Fermer" }, svg(ICON.close)),
       h("header.result-head", h("h2", score === 1 ? svg(ICON.trophy) : null, score === 1 ? "Tu as gagné !" : score === 0 ? `${foe.name} a gagné` : "Partie nulle"), h("p", why)),
       h("div.result-stats",
-        h("div", svg(ICON.chart), h("span", h("b", String(after), rated ? h("small", `${gain < 0 ? "−" : "+"}${Math.abs(gain)}`) : null), h("small", rated ? "Ton Elo" : `Elo ${unrated}`))),
-        h("div", svg(ICON.target), h("span", accuracy, h("small", "Précision")))),
+        h("div", svg(MENU[iconOf("progres")]), h("span", h("b", String(after), rated ? h("small", `${gain < 0 ? "−" : "+"}${Math.abs(gain)}`) : null), h("small", rated ? "Ton Elo" : `Elo ${unrated}`))),
+        h("div", svg(MENU[iconOf("parties")]), h("span", accuracy, h("small", "Précision")))),
       voice.el, kinds, h("div.result-buttons", this.endButtons(record)));
     this.talker.hush();
     await wait(700);

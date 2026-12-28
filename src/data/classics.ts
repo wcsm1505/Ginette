@@ -35,7 +35,7 @@ export const BOOKS: Record<string, Book> = {
   parties: { author: "Adolf Anderssen", title: "parties", year: "1851 et 1852", note: "Vainqueur du premier tournoi international, à Londres en 1851." },
 };
 export const SHELVES: { id: string; name: string }[] = [
-  { id: "debuts", name: "Bien débuter" }, { id: "attaque", name: "Attaquer le roi" }, { id: "finales", name: "Finales de rois et de pions" }, { id: "parties", name: "Parties célèbres" },
+  { id: "debuts", name: "Bien débuter" }, { id: "attaque", name: "Attaquer le roi" }, { id: "finales", name: "Finales de pions" }, { id: "parties", name: "Parties célèbres" },
 ];
 export const CLASSICS: Classic[] = [
   // ---------- Bien débuter ----------

@@ -6,7 +6,8 @@ import { go } from "../router.ts";
 import { guideHead } from "../guide.ts";
 import { Talker } from "../talker.ts";
 import { dueLines, endOfLine, lineKey, lineRef, nextLine, type LineRef } from "../today.ts";
-import { backLink, bullets, cards, section, steps } from "../components/common.ts";
+import { iconOf } from "../sections.ts";
+import { backLink, bullets, cards, section, steps, titled } from "../components/common.ts";
 import { openScene } from "./scene.ts";
 import { openExplorer } from "./explorer.ts";
 import { characterById } from "../../core/characters.ts";
@@ -59,9 +60,9 @@ function index(root: HTMLElement): () => void {
   };
   add(root, [guide.el,
     cards([
-      due.length ? { title: `Réviser ${plural(due.length, "ligne")}`, sub: "De mémoire", fen: endOfLine(due[0].line), side: due[0].side, go: () => go("ouvertures", "revision") } : null,
-      { title: next.line.name, sub: `Apprendre · ${next.lesson.name}`, fen: endOfLine(next.line), side: next.side, go: () => go("ouvertures", `${next.lesson.id}-${next.index}-learn`) },
-      { title: "Explorateur", sub: "Nom et statistiques de chaque position", fen: START, go: () => go("ouvertures", "explorateur") },
+      due.length ? { title: `Réviser ${plural(due.length, "ligne")}`, icon: iconOf("ouvertures-revision"), sub: "De mémoire", fen: endOfLine(due[0].line), side: due[0].side, go: () => go("ouvertures", "revision") } : null,
+      { title: next.line.name, icon: "lessons", sub: `Apprendre · ${next.lesson.name}`, fen: endOfLine(next.line), side: next.side, go: () => go("ouvertures", `${next.lesson.id}-${next.index}-learn`) },
+      { title: "Explorateur", icon: iconOf("ouvertures-explorateur"), sub: "Nom et statistiques de chaque position", fen: START, go: () => go("ouvertures", "explorateur") },
     ]),
     [...families].map(([family, lessons]) => section(family, cards(lessons.map(lessonCard)))),
     fold("Méthode : quoi apprendre, et dans quel ordre",
@@ -84,7 +85,7 @@ function course(root: HTMLElement, lesson: Lesson): () => void {
     const sub = [line.trap && "piège", side !== lesson.side && `avec les ${sideName(side)}`, stateOf(i)].filter(Boolean).join(" · ");
     return { title: line.name, sub, fen: endOfLine(line), side, done: (card?.box ?? 0) >= 1, go: () => go("ouvertures", `${lesson.id}-${i}-${card ? "drill" : "learn"}`) };
   };
-  add(root, [h("header.guide", backLink("Ouvertures", "ouvertures"), h("h1", lesson.name), talker.el),
+  add(root, [h("header.guide", backLink("Ouvertures", "ouvertures"), titled("h1", "lessons", lesson.name), talker.el),
     cards(lesson.lines.map(lineCard)), fold("Plans et idées", bullets(lesson.ideas.map(prose))), fold("Pour qui", h("p", lesson.why))]);
   talker.say([lesson.summary, "Choisis une ligne. Je joue l'autre camp."]);
   return () => talker.stop();
@@ -96,7 +97,7 @@ function openLine(root: HTMLElement, { lesson, index, line, side }: LineRef, { l
   const drill = (): void => go("ouvertures", `${lesson.id}-${index}-drill`), relearn = (): void => go("ouvertures", `${lesson.id}-${index}-learn`);
   const nextNew = lesson.lines.findIndex((_, i) => i > index && !S.lines[lineKey(lesson, i)]);
   return openScene(root, {
-    teacher: TEACHER, back: { label: lesson.name, go: home }, title: line.name, fen: START, side, steps: moves, guided: learn,
+    teacher: TEACHER, back: { label: lesson.name, go: home }, title: line.name, icon: learn ? "lessons" : iconOf("ouvertures-revision"), fen: START, side, steps: moves, guided: learn,
     other: "Mais cette ligne étudie un autre plan.",
     intro: [learn ? `Tu as les ${sideName(side)}. Suis les flèches, je t'explique chaque coup.` : "De mémoire, cette fois. Sans flèches."],
     say: (s) => {

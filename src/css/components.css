@@ -169,6 +169,10 @@
 .seg [aria-checked="true"] { background: #fff; color: var(--page); }
 
 /* ---------- Texte ---------- */
+/* Titre précédé de l'icône du menu. */
+.titled { display: flex; align-items: center; gap: 0.45em; }
+.titled svg { width: 1.45em; height: 1.45em; flex: none; }
+.card-text b svg { display: inline-block; width: 1.5em; height: 1.5em; margin: -0.3em 0.4em -0.1em 0; vertical-align: -0.35em; }
 .sect { display: grid; gap: 14px; }
 .sect-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .ideas { display: grid; gap: 8px; }
@@ -191,10 +195,9 @@ ol.ideas > li::before { content: counter(step) "."; position: absolute; left: 0;
 .wide-button { width: 100%; }
 .back { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; width: fit-content; font: 700 1rem/1.3 var(--font); }
 .back svg { width: 20px; height: 20px; }
+.back svg + svg { width: 26px; height: 26px; margin-right: 4px; }
 
 .guide { display: grid; gap: 14px; --face: 84px; --slot: 86px; }
-.guide h1 { display: flex; align-items: center; gap: 12px; }
-.guide h1 svg { width: 1.25em; height: 1.25em; stroke-width: 2.1; }
 
 /* ---------- Tableaux ---------- */
 table { border-collapse: collapse; width: 100%; }

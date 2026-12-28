@@ -3,14 +3,16 @@ import { Chess } from "chess.js";
 import { add, h, plural, svg, type Child } from "../dom.ts";
 import { dayKey, S, save } from "../store.ts";
 import { go } from "../router.ts";
-import { ICON, type IconName } from "../icons.ts";
+import { ICON } from "../icons.ts";
+import { MENU, type MenuIcon } from "../menu-icons.ts";
+import { iconOf, MODES } from "../sections.ts";
 import { sound } from "../sound.ts";
 import { emblem } from "../avatars.ts";
 import { Talker } from "../talker.ts";
 import { dailyPuzzle, dailySolved, loadPuzzles } from "../puzzles.ts";
 import { titleOf } from "../games.ts";
 import { dueMistakes, exercises, nextEndgame, nextLesson, plan, positionOf, SERIES, streak, suggested } from "../today.ts";
-import { miniBoard, segmented, type Card } from "../components/common.ts";
+import { miniBoard, segmented, titled, type Card } from "../components/common.ts";
 import { startGame } from "./setup.ts";
 import { gamesTable } from "./games-list.ts";
 import { contentOf } from "../../core/archive.ts";
@@ -38,7 +40,8 @@ function hello(): string {
 function playBlock(): HTMLElement {
   const { current, choice } = S, foe = (current && characterById(current.opp)) || (choice.opp && characterById(choice.opp)) || suggested();
   const withMode = (mode: Mode) => (): void => { choice.mode = mode; save(); go("jouer"); };
-  const option = (icon: IconName, label: string, onclick: () => void): HTMLElement => h("button", { onclick }, svg(ICON[icon]), label);
+  const option = (icon: MenuIcon, label: string, onclick: () => void): HTMLElement => h("button", { onclick }, svg(MENU[icon]), label);
+  const modeOption = (mode: Mode): HTMLElement => option(MODES[mode].icon, MODES[mode].label, withMode(mode));
   const start = (): void => {
     if (current) go("partie");
     else if (S.setup) startGame(foe.id);
@@ -48,35 +51,35 @@ function playBlock(): HTMLElement {
     h("h2", `${current ? "Finir contre" : "Jouer contre"} ${inline(foe.name)} `, h("small.elo", `(${String(eloOf(foe.id)).replace("-", "−")})`)),
     current ? null : segmented("Cadence", PACES, () => choice.control, (id) => { choice.control = id; save(); }),
     h("button.primary.big", { onclick: start }, current ? "Reprendre la partie" : "Commencer la partie"),
-    h("div.play-options", option("pawn", "Choisir l'adversaire", () => go("jouer")), option("bulb", "Partie guidée", withMode("guide")), option("flag", "Défi sans aide", withMode("defi"))));
+    h("div.play-options", option(iconOf("jouer"), "Choisir l'adversaire", () => go("jouer")), modeOption("guide"), modeOption("defi")));
 }
-interface BoardCard extends Card { fen: string; icon: IconName; button: string; meter?: number }
+interface BoardCard extends Card { fen: string; icon: MenuIcon; button: string; meter?: number }
 const boardCard = ({ fen, side, icon, title, sub, meter, button, go: open }: BoardCard): HTMLElement =>
   h("div.board-card", { onclick: () => { sound("tick"); open(); } }, miniBoard(fen, side),
-    h("div.board-card-text", svg(ICON[icon]), h("span.card-text", h("b", title), sub ? h("small", sub) : null, meter === undefined ? null : h("span.meter", { style: { "--v": meter } }, h("i")))),
+    h("div.board-card-text", svg(MENU[icon]), h("span.card-text", h("b", title), sub ? h("small", sub) : null, meter === undefined ? null : h("span.meter", { style: { "--v": meter } }, h("i")))),
     h("button", button));
 
 function reviewCard(): BoardCard {
   const mistakes = dueMistakes(), [game] = S.games;
   if (mistakes.length) {
     const [{ fen }] = mistakes;
-    return { icon: "repeat", title: plural(mistakes.length, "erreur"), sub: "de tes propres parties", fen, side: fen.split(" ")[1] as Color, button: "Revoir mes erreurs", go: () => go("tactique", "erreurs") };
+    return { icon: iconOf("tactique-erreurs"), title: plural(mistakes.length, "erreur"), sub: "de tes propres parties", fen, side: fen.split(" ")[1] as Color, button: "Revoir mes erreurs", go: () => go("tactique", "erreurs") };
   }
-  if (game) return { icon: "list", title: titleOf(game), fen: positionOf(contentOf(game).moves, contentOf(game).start ?? undefined), side: game.color ?? "w", button: "Revoir la partie", go: () => go("analyse", game.id) };
+  if (game) return { icon: iconOf("parties"), title: titleOf(game), fen: positionOf(contentOf(game).moves, contentOf(game).start ?? undefined), side: game.color ?? "w", button: "Revoir la partie", go: () => go("analyse", game.id) };
   const g = nextEndgame();
-  return { icon: "king", title: g.name, sub: "Finale", fen: g.fen, side: g.side, button: "Étudier la finale", go: () => go("finales", g.id) };
+  return { icon: iconOf("finales-" + g.id), title: g.name, sub: "Finale", fen: g.fen, side: g.side, button: "Étudier la finale", go: () => go("finales", g.id) };
 }
 function hub(): HTMLElement {
   const work = exercises(), lesson = nextLesson(), done = S.days[dayKey()]?.puzzles ?? 0;
   return h("section.hub", { "aria-label": "Commencer" }, playBlock(),
-    boardCard({ ...work, fen: work.fen!, icon: "target", title: `Niveau ${S.puzzleElo}`, sub: work.sub, meter: Math.min(1, done / SERIES), button: "Résoudre des problèmes" }),
-    boardCard({ ...lesson, fen: lesson.fen!, icon: "book", button: "Leçon suivante" }), boardCard(reviewCard()));
+    boardCard({ ...work, fen: work.fen!, icon: iconOf("tactique"), title: `Niveau ${S.puzzleElo}`, sub: work.sub, meter: Math.min(1, done / SERIES), button: "Résoudre des problèmes" }),
+    boardCard({ ...lesson, fen: lesson.fen!, icon: lesson.icon!, button: "Leçon suivante" }), boardCard(reviewCard()));
 }
 
 // ---------- Problème du jour ----------
 function dailyBox(): HTMLElement {
   const board = h("div.daily-board", miniBoard("8/8/8/8/8/8/8/8")), title = h("b", "Trouve le meilleur coup"), level = h("small");
-  const el = h("section.box.daily", h("h2", "Problème du jour"), board, h("span.card-text", title, level),
+  const el = h("section.box.daily", titled("h2", iconOf("tactique-jour"), "Problème du jour"), board, h("span.card-text", title, level),
     h("button.primary", { onclick: () => go("tactique", "jour") }, dailySolved() ? "Revoir le problème" : "Résoudre le problème"));
   void loadPuzzles().then((all) => {
     if (!all) return el.remove();
@@ -116,13 +119,13 @@ export function homePage(root: HTMLElement): () => void {
     : h("p.empty", "Tes parties s'affichent ici, avec leur bilan.");
   add(root, [h("h1.sr", "Accueil"),
     h("header.home-head", h("div.welcome", talker.el),
-      h("div.home-today", h("a.streak", { href: "#progres", title: "Jours de travail d'affilée" }, svg(ICON.flame), h("b", plural(days, "jour"))),
+      h("div.home-today", h("a.streak", { href: "#progres", title: "Jours de travail d'affilée" }, svg(MENU.flame), h("b", plural(days, "jour"))),
         h("button.primary", { onclick: follow }, left.length ? "Suivre le Lapin" : "Encore une partie", svg(ICON.next)), h("small", `Programme : ${today.length - left.length} sur ${today.length}`))),
     hub(),
     h("div.home",
       h("div.home-main",
-        h("section.box.recent", h("h2", "Historique des parties"), history),
-        h("section.sect", h("h2", "Sections"), h("div.sections", SECTIONS.map((id) => h("a.tile-link", { href: "#" + id, "data-section": id }, emblem(id), h("b", RABBIT[id].name)))))),
+        h("section.box.recent", titled("h2", iconOf("parties"), "Historique des parties"), history),
+        h("section.sect", h("h2", "Sections"), h("div.sections", SECTIONS.map((id) => h("a.tile-link", { href: "#" + id, "data-section": id }, emblem(id), titled("b", iconOf(id), RABBIT[id].name)))))),
       h("aside.home-side", dailyBox()))]);
   return () => {
     clearTimeout(timer);

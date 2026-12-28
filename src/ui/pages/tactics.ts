@@ -5,6 +5,7 @@ import { go } from "../router.ts";
 import { guideHead } from "../guide.ts";
 import { formatMark, markOf } from "../puzzles.ts";
 import { dueMistakes, exampleOf, nextChapter, SERIES } from "../today.ts";
+import { iconOf } from "../sections.ts";
 import { bullets, cards, lower, section, steps } from "../components/common.ts";
 import { openScene, spoken } from "./scene.ts";
 import { openTrainer } from "./trainer.ts";
@@ -35,9 +36,9 @@ function programme(root: HTMLElement): () => void {
   };
   add(root, [guide.el,
     cards([
-      n ? { title: "Mes erreurs", sub: `${plural(n, "position")} de tes parties`, fen: first.fen, side: first.fen.split(" ")[1] as Color, go: () => go("tactique", "erreurs") } : null,
-      { title: chapter.name, sub: `Chapitre ${chapterNo(chapter.id) + 1}, ${tried ? "exercices" : "leçon"}`, fen, side, go: () => go("tactique", tried ? chapter.id + "-exercices" : chapter.id) },
-      { title: "Contrôle mélangé", sub: "Dix positions, sans savoir quoi chercher", image: "tactique", go: () => go("tactique", "melange") },
+      n ? { title: "Mes erreurs", icon: iconOf("tactique-erreurs"), sub: `${plural(n, "position")} de tes parties`, fen: first.fen, side: first.fen.split(" ")[1] as Color, go: () => go("tactique", "erreurs") } : null,
+      { title: chapter.name, icon: "lessons", sub: `Chapitre ${chapterNo(chapter.id) + 1}, ${tried ? "exercices" : "leçon"}`, fen, side, go: () => go("tactique", tried ? chapter.id + "-exercices" : chapter.id) },
+      { title: "Exercices mélangés", icon: iconOf("tactique-melange"), sub: "Dix positions, sans savoir quoi chercher", image: "tactique", go: () => go("tactique", "melange") },
     ]),
     PARTS.map((part) => section(part.name.replace(/^.*? partie\. /, ""), h("ol.chapters", CHAPTERS.filter((c) => c.part === part.id).map(row)))),
     fold("Méthode : comment travailler",
@@ -51,7 +52,7 @@ function lesson(root: HTMLElement, chapter: Chapter): () => void {
   const index = chapterNo(chapter.id), next = CHAPTERS[index + 1], { fen, before, side, sans } = exampleOf(chapter.id);
   const train = (): void => go("tactique", chapter.id === "methode" ? "melange" : chapter.id + "-exercices");
   return openScene(root, {
-    teacher: PROF, back: { label: "Tactique", go: () => go("tactique") }, title: chapter.name, max: 150,
+    teacher: PROF, back: { label: "Tactique", go: () => go("tactique") }, title: chapter.name, icon: "lessons", max: 150,
     fen, last: before, side, steps: replay(fen, sans),
     intro: [prose(chapter.def), `${prose(chapter.note)} À toi de jouer.`],
     say: (s, i) => s.color === side

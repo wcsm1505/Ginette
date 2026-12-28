@@ -3,58 +3,9 @@ import { h, svg, swap } from "./dom.ts";
 import { S, save } from "./store.ts";
 import { portrait } from "./avatars.ts";
 import { ICON, type IconName } from "./icons.ts";
-import { MENU, type MenuIcon } from "./menu-icons.ts";
-import type { Mode } from "../core/state.ts";
-import { ENDGAMES } from "../data/endgames.ts";
+import { MENU } from "./menu-icons.ts";
+import { HOME, RECORDS, SECTIONS, type MenuItem } from "./sections.ts";
 
-interface SubItem {
-  label: string;
-  icon: MenuIcon;
-  /** Ancre de la page, sans le #. */
-  to: string;
-  /** Façon de jouer choisie en ouvrant la page. */
-  mode?: Mode;
-  /** Trait de séparation au-dessus. */
-  apart?: boolean;
-}
-interface MenuItem { page: string; label: string; icon: MenuIcon; sub?: SubItem[] }
-
-/** Pièce qui résume chaque finale. */
-const PIECE: Record<string, MenuIcon> = {
-  dame: "queen", tour: "rook", fous: "bishops", lucena: "rook", philidor: "rook", "dame-pion": "queen", "mauvais-fou": "bishop", "fou-cavalier": "bishop", opposition: "king", "defense-pion": "king",
-};
-const SECTIONS: MenuItem[] = [
-  { page: "jouer", label: "Jouer", icon: "play", sub: [
-    { label: "Partie guidée", icon: "lamp", to: "jouer", mode: "guide" },
-    { label: "Partie amicale", icon: "friends", to: "jouer", mode: "amical" },
-    { label: "Défi sans aide", icon: "duel", to: "jouer", mode: "defi" },
-    { label: "Historique des parties", icon: "games", to: "parties", apart: true },
-    { label: "Niveaux et notes", icon: "stats", to: "progres" },
-  ] },
-  { page: "tactique", label: "Tactique", icon: "puzzle", sub: [
-    { label: "Chapitres", icon: "lessons", to: "tactique" },
-    { label: "Problème du jour", icon: "daily", to: "tactique-jour" },
-    { label: "Exercices mélangés", icon: "target", to: "tactique-melange" },
-    { label: "Mes erreurs", icon: "mistakes", to: "tactique-erreurs" },
-  ] },
-  { page: "ouvertures", label: "Ouvertures", icon: "openings", sub: [
-    { label: "Leçons", icon: "lessons", to: "ouvertures" },
-    { label: "Réviser de mémoire", icon: "training", to: "ouvertures-revision" },
-    { label: "Explorateur", icon: "explore", to: "ouvertures-explorateur" },
-  ] },
-  { page: "finales", label: "Finales", icon: "endgames", sub: ENDGAMES.map((g) => ({ label: g.name, icon: PIECE[g.id] ?? "pawn", to: "finales-" + g.id })) },
-  { page: "livres", label: "Vieux livres", icon: "books", sub: [
-    { label: "Bien débuter", icon: "lessons", to: "livres-debuts" },
-    { label: "Attaquer le roi", icon: "duel", to: "livres-attaque" },
-    { label: "Finales de pions", icon: "pawn", to: "livres-finales" },
-    { label: "Parties célèbres", icon: "medal", to: "livres-parties" },
-  ] },
-];
-const RECORDS: MenuItem[] = [
-  { page: "parties", label: "Parties", icon: "games" },
-  { page: "progres", label: "Bulletin", icon: "stats" },
-];
-const HOME: MenuItem = { page: "accueil", label: "Accueil", icon: "rabbit" };
 /** Section du menu à laquelle appartient une page qui n'y figure pas. */
 const PARENT: Record<string, string> = { partie: "jouer", analyse: "parties", methode: "progres" };
 

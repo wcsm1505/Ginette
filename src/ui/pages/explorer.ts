@@ -3,6 +3,7 @@ import { Chess } from "chess.js";
 import { fmt, h, isTyping, swap } from "../dom.ts";
 import { go } from "../router.ts";
 import { moveSound } from "../sound.ts";
+import { iconOf } from "../sections.ts";
 import { Table } from "../components/table.ts";
 import { MoveList } from "../components/move-list.ts";
 import { tool } from "../components/common.ts";
@@ -23,7 +24,7 @@ interface Row { move: Move; info: OpeningInfo }
 export function openExplorer(root: HTMLElement): () => void {
   const chess = new Chess();
   let alive = true, book: OpeningBook | null = null;
-  const table = new Table(root, { kind: "explorer", title: "Explorateur", back: { label: "Ouvertures", go: () => go("ouvertures") }, evaluation: true, onMove: (m) => play(m.san) });
+  const table = new Table(root, { kind: "explorer", title: "Explorateur", icon: iconOf("ouvertures-explorateur"), back: { label: "Ouvertures", go: () => go("ouvertures") }, evaluation: true, onMove: (m) => play(m.san) });
   const { board, evalBar } = table, head = h("div.position"), suites = h("div"), found = h("ul.found"), moves = new MoveList((ply) => { while (chess.history().length > ply) chess.undo(); void draw(); });
   const search = h("input", { type: "search", placeholder: "Najdorf, B90…", "aria-label": "Chercher une ouverture", oninput: () => find() });
   table.body.append(search, found, head, moves.el, suites);

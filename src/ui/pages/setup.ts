@@ -8,6 +8,8 @@ import { portrait } from "../avatars.ts";
 import { Talker } from "../talker.ts";
 import { greeting } from "../guide.ts";
 import { suggested } from "../today.ts";
+import { MENU } from "../menu-icons.ts";
+import { iconOf, MODES } from "../sections.ts";
 import { PlayerBar } from "../components/player-bar.ts";
 import { Table } from "../components/table.ts";
 import { lower, percent, segmented } from "../components/common.ts";
@@ -24,7 +26,7 @@ import type { Character, Color } from "../../types.ts";
 
 /** Signe moins typographique pour les niveaux négatifs. */
 const eloText = (elo: number): string => String(elo).replace("-", "−");
-const MODES: { id: Mode; name: string; text: string }[] = [
+const HELP: { id: Mode; name: string; text: string }[] = [
   { id: "guide", name: "Guidé", text: "Chaque coup est noté. La partie s'arrête après une gaffe pour te laisser la reprendre." },
   { id: "amical", name: "Amical", text: "Chaque coup est noté, sans arrêt. Indices et reprises possibles." },
   { id: "defi", name: "Défi", text: "Aucune aide. L'analyse arrive après la partie." },
@@ -92,7 +94,7 @@ export function setupPage(root: HTMLElement): () => void {
   const advised = suggested(), { choice } = S;
   let character = characterById(choice.opp ?? "") ?? advised;
   const top = h("div.board-player"), talker = new Talker("tom"), bottom = new PlayerBar({ id: "me", name: "Toi", elo: S.elo });
-  const table = new Table(root, { kind: "setup", title: "Jouer contre un personnage", bottom });
+  const table = new Table(root, { kind: "setup", title: "Jouer", icon: iconOf("jouer"), bottom });
   table.board.el.closest(".board-side")?.prepend(top);
 
   const tiles = new Map<string, HTMLElement>();
@@ -123,16 +125,16 @@ export function setupPage(root: HTMLElement): () => void {
   /** Première étape : le personnage. */
   function showRoster(): void {
     const { current } = S, foe = current && characterById(current.opp);
-    table.title.replaceChildren("Jouer");
+    table.rename("Jouer");
     swap(table.body, h("div.who", talker.el, S.setup ? name : null), S.setup ? profile : null,
       S.setup && foe ? h("button.resume", { onclick: () => go("partie") }, portrait(foe.id), h("span.card-text", h("b", `Reprendre contre ${inline(foe.name)}`), h("small", plural(Math.ceil(current.moves.length / 2), "coup"))), svg(ICON.next)) : null,
       S.setup ? list : levelChooser(() => go("jouer")));
     swap(table.foot, S.setup ? [
-      h("button.options", { onclick: showOptions, "aria-label": "Changer la couleur, l'aide et la cadence" }, svg(ICON.gear), h("span", summary())),
+      h("button.options", { onclick: showOptions, "aria-label": "Changer la couleur, l'aide et la cadence" }, svg(MENU[MODES[choice.mode].icon]), h("span", summary()), svg(ICON.gear)),
       h("button.primary.big", { onclick: play }, "Jouer")] : null);
   }
   const summary = (): string =>
-    [MODES.find((m) => m.id === choice.mode)!.name, COLORS.find(([c]) => c === choice.color)![1], controlById(choice.control).label].map((t, i) => (i ? lower(t) : t)).join(" · ");
+    [HELP.find((m) => m.id === choice.mode)!.name, COLORS.find(([c]) => c === choice.color)![1], controlById(choice.control).label].map((t, i) => (i ? lower(t) : t)).join(" · ");
 
   /** Deuxième étape : couleur, aide et cadence. */
   function showOptions(): void {
@@ -140,14 +142,14 @@ export function setupPage(root: HTMLElement): () => void {
     for (const c of CONTROLS) paces.set(c.pace, [...(paces.get(c.pace) ?? []), c]);
     const update = (): void => { save(); sound("tick"); };
     const modes = h("div.modes", { role: "radiogroup", "aria-label": "Aide pendant la partie" }), times = h("div.times");
-    const drawModes = (): void => { swap(modes, MODES.map((m) => h("button.mode", { role: "radio", "aria-checked": String(choice.mode === m.id), onclick: () => { choice.mode = m.id; update(); drawModes(); } }, h("b", m.name), h("small", m.text)))); };
+    const drawModes = (): void => { swap(modes, HELP.map((m) => h("button.mode", { role: "radio", "aria-checked": String(choice.mode === m.id), onclick: () => { choice.mode = m.id; update(); drawModes(); } }, svg(MENU[MODES[m.id].icon]), h("b", m.name), h("small", m.text)))); };
     const drawTimes = (): void => {
       swap(times, [...paces].map(([pace, controls]) => h("div.pace", h("span", pace === "Sans pendule" ? "Libre" : pace), h("div.pace-row", controls.map((c) =>
         h("button", { "aria-pressed": String(choice.control === c.id), onclick: () => { choice.control = c.id; update(); drawTimes(); } }, c.label))))));
     };
     drawModes();
     drawTimes();
-    table.title.replaceChildren("Options de la partie");
+    table.rename("Options de la partie");
     swap(table.body,
       h("section.option-group", h("h2", "Je joue"), segmented("Ta couleur", COLORS, () => choice.color, (c) => { choice.color = c; update(); })),
       h("section.option-group", h("h2", "Aide"), modes),

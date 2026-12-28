@@ -5,6 +5,7 @@ import { go } from "../router.ts";
 import { guideHead } from "../guide.ts";
 import { moveSound, sound } from "../sound.ts";
 import { ENDGAME_ORDER, nextEndgame } from "../today.ts";
+import { iconOf } from "../sections.ts";
 import { bullets, cards, lower, section, steps, tool, type Card } from "../components/common.ts";
 import { LessonTable } from "../components/lesson-table.ts";
 import { openScene, spoken } from "./scene.ts";
@@ -34,7 +35,7 @@ export function endgamesPage(root: HTMLElement, param: string | null): () => voi
 
 function index(root: HTMLElement): () => void {
   const next = nextEndgame(), done = ENDGAME_ORDER.filter((g) => S.endgames[g.id]), again = done.sort((a, b) => S.endgames[a.id] - S.endgames[b.id])[0], guide = guideHead("finales");
-  const card = (g: Endgame): Card => ({ title: g.name, sub: g.goal === "win" ? "gagner" : "tenir la nulle", fen: g.fen, side: g.side, done: !!S.endgames[g.id], go: () => go("finales", g.id) });
+  const card = (g: Endgame): Card => ({ title: g.name, icon: iconOf("finales-" + g.id), sub: g.goal === "win" ? "gagner" : "tenir la nulle", fen: g.fen, side: g.side, done: !!S.endgames[g.id], go: () => go("finales", g.id) });
   add(root, [guide.el,
     cards([
       { ...card(next), sub: done.length ? "Finale suivante" : "La première à savoir" },
@@ -60,7 +61,7 @@ const notes = (g: Endgame): HTMLElement[] => {
 function lesson(root: HTMLElement, g: Endgame): () => void {
   const { demo, retenir } = ENDGAME_LESSONS[g.id], train = (): void => go("finales", g.id + EXERCISE);
   return openScene(root, {
-    teacher: TEACHER, back: { label: "Finales", go: () => go("finales") }, title: g.name, fen: g.fen, side: g.side, steps: parseLine(demo, g.fen), guided: true,
+    teacher: TEACHER, back: { label: "Finales", go: () => go("finales") }, title: g.name, icon: iconOf("finales-" + g.id), fen: g.fen, side: g.side, steps: parseLine(demo, g.fen), guided: true,
     intro: [`Tu as les ${g.side === "w" ? "Blancs" : "Noirs"}. ${g.goal === "win" ? "Cette position se gagne toujours." : "Cette position est nulle, si tu joues juste."} Suis les flèches.`],
     say: (s) => s.comment || (s.color === g.side ? spoken(reasons(s.before, s.san, g.side).slice(0, 1), s, g.side) : ""),
     outro: [`À retenir : ${lower(retenir)}`, "À toi, sans flèches. Stockfish joue contre toi."],
@@ -84,7 +85,7 @@ class Exercise {
     this.g = g;
     this.foe = g.side === "w" ? "b" : "w";
     this.track = new Track("normal", g.fen);
-    this.lesson = new LessonTable(root, { teacher: TEACHER, back: { label: "Leçon", go: () => go("finales", g.id) }, title: g.name, side: g.side });
+    this.lesson = new LessonTable(root, { teacher: TEACHER, back: { label: "Leçon", go: () => go("finales", g.id) }, title: g.name, icon: iconOf("finales-" + g.id), side: g.side });
     this.lesson.board.onMove = (m) => void this.play(m);
     swap(this.lesson.extras, notes(g));
     this.start();

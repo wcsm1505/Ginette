@@ -3,6 +3,7 @@ import { h, swap, type Child } from "../dom.ts";
 import { Talker } from "../talker.ts";
 import { PlayerBar } from "./player-bar.ts";
 import { Table, type Back } from "./table.ts";
+import type { MenuIcon } from "../menu-icons.ts";
 import type { Board } from "../board.ts";
 import type { QualityBar } from "./bars.ts";
 import type { Color } from "../../types.ts";
@@ -12,6 +13,7 @@ export interface LessonTableOptions {
   teacher: Teacher;
   back: Back;
   title: string;
+  icon: MenuIcon;
   side?: Color;
   /** Nombre maximal de caractères par bulle. */
   max?: number;
@@ -26,8 +28,8 @@ export class LessonTable {
   readonly extras = h("div.extras");
   private readonly dots = h("div.dots", { "aria-hidden": "true" });
 
-  constructor(root: HTMLElement, { teacher, back, title, side = "w", max = 135 }: LessonTableOptions) {
-    this.table = new Table(root, { kind: "lesson", title, back, orientation: side, quality: true, top: new PlayerBar(teacher), bottom: new PlayerBar({ id: "me", name: "Toi" }) });
+  constructor(root: HTMLElement, { teacher, back, title, icon, side = "w", max = 135 }: LessonTableOptions) {
+    this.table = new Table(root, { kind: "lesson", title, icon, back, orientation: side, quality: true, top: new PlayerBar(teacher), bottom: new PlayerBar({ id: "me", name: "Toi" }) });
     this.talker = new Talker(teacher.id, { max, name: teacher.name });
     this.table.body.append(this.dots, this.talker.el, this.extras);
   }

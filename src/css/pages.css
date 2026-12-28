@@ -15,12 +15,12 @@
 .play h2 { font-size: 1.16rem; }
 .play .big { width: 100%; padding: 0 8px; }
 .play-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.play-options button { padding: 0 6px; }
-.play-options button { gap: 10px; }
+.play-options button { gap: 10px; padding: 0 6px; }
+.play-options svg { width: 26px; height: 26px; }
 .board-card { display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 8px 12px; padding: 8px; border-radius: 8px; background: var(--page); cursor: pointer; }
 .board-card .mini { grid-row: 1 / 3; }
 .board-card-text { display: flex; align-items: center; gap: 12px; }
-.board-card-text > svg { width: 28px; height: 28px; flex: none; }
+.board-card-text > svg { width: 32px; height: 32px; flex: none; }
 .board-card-text .card-text { flex: 1; min-width: 0; }
 .board-card .meter { display: block; margin-top: 6px; }
 .meter { height: 7px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
@@ -31,6 +31,7 @@
 .tile-link { display: grid; gap: 8px; padding-bottom: 10px; border-radius: 8px; background: var(--panel); text-align: center; overflow: hidden; }
 .tile-link .plate { height: 112px; padding-top: 8px; }
 .tile-link img { height: 92px; object-fit: contain; }
+.tile-link .titled { justify-content: center; }
 
 /* ---------- Parties ---------- */
 .games { font-variant-numeric: tabular-nums; }
@@ -93,7 +94,8 @@
 .options { justify-content: flex-start; min-height: 44px; padding: 0 12px; background: none; box-shadow: none; font-weight: 500; }
 .option-group { display: grid; gap: 10px; }
 .modes { display: grid; gap: 8px; }
-.mode { display: grid; justify-content: stretch; gap: 1px; padding: 9px 14px; text-align: left; font-weight: 400; line-height: 1.35; }
+.mode { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1px 12px; padding: 9px 14px; text-align: left; font-weight: 400; line-height: 1.35; }
+.mode svg { grid-row: 1 / 3; width: 30px; height: 30px; }
 .mode small { color: var(--ink-2); }
 .mode[aria-checked="true"] { background: #fff; color: var(--page); box-shadow: 0 3px 0 #8fb0c2; }
 .mode[aria-checked="true"] small { color: inherit; }
@@ -344,9 +346,17 @@ progress::-moz-progress-bar { background: #fff; }
   .hub .play { grid-column: auto; }
   .play-options { grid-template-columns: 1fr; margin-top: 8px; }
 }
+@media (max-width: 899px) {
+  .cards:has(> :nth-child(3):last-child) .card-text b svg { display: block; width: 26px; height: 26px; margin: 0 0 4px; }
+  .tile-link .titled { gap: 0.3em; }
+  .bulletin :is(th, td) { padding: 10px 8px; }
+}
 @media (max-width: 359px) {
   .cards:has(> :nth-child(3):last-child) .card { padding: 6px 5px 8px; }
   .cards:has(> :nth-child(3):last-child) .card-text { font-size: 0.8rem; hyphens: auto; overflow-wrap: anywhere; }
+  .tile-link { font-size: 0.88rem; }
+  .bulletin { font-size: 0.85rem; }
+  .bulletin :is(th, td) { padding: 10px 6px; }
   .result { gap: 10px; padding: 14px 12px; }
   .result-head h2 { gap: 8px; font-size: 1.4rem; }
   .result-head h2 svg { width: 26px; height: 26px; }

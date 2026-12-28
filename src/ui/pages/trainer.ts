@@ -7,6 +7,7 @@ import { ICON } from "../icons.ts";
 import { moveSound, sound } from "../sound.ts";
 import { choosePuzzle, dailyPuzzle, dailySolved, formatMark, loadPuzzles, scorePuzzle, type Puzzle } from "../puzzles.ts";
 import { dueMistakes, SERIES } from "../today.ts";
+import { iconOf } from "../sections.ts";
 import { LessonTable } from "../components/lesson-table.ts";
 import { chapterLink, lower, tool } from "../components/common.ts";
 import { PIECE_NAME } from "./scene.ts";
@@ -78,7 +79,8 @@ class Trainer {
     this.mistakes = mistakes;
     this.daily = daily;
     this.lesson = new LessonTable(root, {
-      teacher: PROF, max: 140, title: mistakes ? "Mes erreurs" : daily ? "Problème du jour" : chapter?.name ?? "Contrôle mélangé",
+      teacher: PROF, max: 140, title: mistakes ? "Mes erreurs" : daily ? "Problème du jour" : chapter?.name ?? "Exercices mélangés",
+      icon: chapter ? "lessons" : iconOf(mistakes ? "tactique-erreurs" : daily ? "tactique-jour" : "tactique-melange"),
       back: { label: chapter ? `Chapitre ${chapterNo(chapter.id) + 1}` : "Tactique", go: () => go("tactique", chapter?.id) },
     });
     this.lesson.board.onMove = (m) => void this.played(m);

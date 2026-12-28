@@ -2,6 +2,7 @@
 import { Chess } from "chess.js";
 import { S, dayKey } from "./store.ts";
 import { go } from "./router.ts";
+import { iconOf } from "./sections.ts";
 import type { Card } from "./components/common.ts";
 import { lower } from "./components/common.ts";
 import { isDue } from "../core/srs.ts";
@@ -116,9 +117,9 @@ export function positionOf(moves: string[], start?: string): string {
 /** Leçon proposée à l'accueil : une ligne à réviser, sinon le vieux livre suivant. */
 export function nextLesson(): Card {
   const [ref] = dueLines();
-  if (ref) return { title: ref.lesson.name, sub: `À réviser : ${lower(ref.line.name)}`, fen: endOfLine(ref.line), side: ref.side, go: () => go("ouvertures", "revision") };
+  if (ref) return { title: ref.lesson.name, icon: iconOf("ouvertures-revision"), sub: `À réviser : ${lower(ref.line.name)}`, fen: endOfLine(ref.line), side: ref.side, go: () => go("ouvertures", "revision") };
   const c = nextClassic();
-  return { title: c.name, sub: BOOKS[c.src[0]].author, fen: classicStart(c).fen, side: c.side, go: () => go("livres", c.id) };
+  return { title: c.name, icon: iconOf("livres"), sub: BOOKS[c.src[0]].author, fen: classicStart(c).fen, side: c.side, go: () => go("livres", c.id) };
 }
 /** Trois étapes, dans l'ordre conseillé. */
 export const plan = (): Card[] => [revision(), exercises(), game()];

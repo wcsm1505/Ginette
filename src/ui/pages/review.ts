@@ -9,6 +9,7 @@ import { portrait } from "../avatars.ts";
 import { moveSound, sound } from "../sound.ts";
 import { Talker } from "../talker.ts";
 import { accuracyOf, saveAnalysis, sidesOf, titleOf, type Side } from "../games.ts";
+import { iconOf } from "../sections.ts";
 import { MoveList } from "../components/move-list.ts";
 import { PlayerBar } from "../components/player-bar.ts";
 import { Table } from "../components/table.ts";
@@ -75,7 +76,7 @@ class ReviewPage {
       label: (ply) => (ply ? moveLabel(ply - 1, this.track.moves[ply - 1].san) : "Départ"),
     });
     this.table = new Table(root, {
-      kind: "review", title: "Bilan de la partie", back: { label: "Parties", go: () => go("parties") },
+      kind: "review", title: "Bilan de la partie", icon: iconOf("parties"), back: { label: "Parties", go: () => go("parties") },
       top: this.bars[this.them], bottom: this.bars[this.me], orientation: this.me, evaluation: true, quality: true,
     });
     addEventListener("keydown", this.onKey);

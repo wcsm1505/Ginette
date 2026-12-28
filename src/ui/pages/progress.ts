@@ -5,9 +5,10 @@ import { go } from "../router.ts";
 import { guideHead } from "../guide.ts";
 import { accuracyOf, phaseStats, type Phase } from "../games.ts";
 import { formatMark, markOf } from "../puzzles.ts";
-import { ICON, type IconName } from "../icons.ts";
+import { MENU, type MenuIcon } from "../menu-icons.ts";
+import { iconOf } from "../sections.ts";
 import { dueMistakes, streak } from "../today.ts";
-import { choices, lower, percent, section, type Card } from "../components/common.ts";
+import { choices, lower, percent, section, titled, type Card } from "../components/common.ts";
 import { lineChart, sparkline } from "../components/charts.ts";
 import { levelChooser } from "./setup.ts";
 import { band } from "../../core/elo.ts";
@@ -38,7 +39,7 @@ export function subjects(): Subject[] {
   const [ok, tried] = CHAPTERS.reduce(([a, b], c) => [a + (S.themes[c.id]?.[0] ?? 0), b + (S.themes[c.id]?.[1] ?? 0)], [0, 0]);
   const won = ENDGAMES.filter((g) => S.endgames[g.id]).length;
   return [
-    { name: "Parties", page: "jouer", mark: accuracy === null ? null : accuracy / 5, basis: accuracy === null ? "Aucune partie analysée" : `Précision moyenne ${Math.round(accuracy)} % sur ${plural(accuracies.length, "partie")}`, rule: "Précision moyenne de tes 10 dernières parties, divisée par 5." },
+    { name: "Parties", page: "parties", mark: accuracy === null ? null : accuracy / 5, basis: accuracy === null ? "Aucune partie analysée" : `Précision moyenne ${Math.round(accuracy)} % sur ${plural(accuracies.length, "partie")}`, rule: "Précision moyenne de tes 10 dernières parties, divisée par 5." },
     { name: "Ouvertures", page: "ouvertures", mark: known ? Math.min(20, (20 * known) / LINES_FOR_FULL_MARK) : null, basis: `${plural(known, "ligne sue", "lignes sues")} sur ${total}`, rule: `20 × lignes sues / ${LINES_FOR_FULL_MARK}. Quinze lignes couvrent une ouverture avec les Blancs et deux défenses.` },
     { name: "Tactique", page: "tactique", mark: tried ? (20 * ok) / tried : null, basis: tried ? `${ok} réussites sur ${tried} essais, tous thèmes confondus` : "Aucun exercice fait", rule: "20 × réussites / essais. Un exercice qui contient deux thèmes compte pour les deux." },
     { name: "Finales", page: "finales", mark: won ? (20 * won) / ENDGAMES.length : null, basis: `${won} réussie${won > 1 ? "s" : ""} sur ${ENDGAMES.length}`, rule: `20 × finales réussies sans indice / ${ENDGAMES.length}.` },
@@ -47,9 +48,9 @@ export function subjects(): Subject[] {
 
 // ---------- Cartes de niveau ----------
 const MONTH = 30 * 864e5, WORK_DAYS = 14;
-interface Stat { icon: IconName; label: string; value: string; page: string; series: number[]; delta?: number }
+interface Stat { icon: MenuIcon; label: string; value: string; page: string; series: number[]; delta?: number }
 /** Niveau et variation sur trente jours. */
-function levelStat(icon: IconName, label: string, page: string, level: number, log: [date: number, elo: number][]): Stat {
+function levelStat(icon: MenuIcon, label: string, page: string, level: number, log: [date: number, elo: number][]): Stat {
   const recent = log.filter(([date]) => date > Date.now() - MONTH), series = [...recent.map(([, elo]) => elo), level];
   return { icon, label, page, value: String(level), series, delta: level - series[0] };
 }
@@ -62,13 +63,13 @@ function stats(): Stat[] {
   });
   const average = mean(accuracies);
   return [
-    levelStat("pawn", "Elo", "jouer", S.elo, S.eloLog), levelStat("target", "Tactique", "tactique", S.puzzleElo, S.puzzleLog),
-    { icon: "board", label: "Précision", page: "parties", value: percent(average), series: accuracies.length ? accuracies : [0] },
+    levelStat(iconOf("progres"), "Elo", "jouer", S.elo, S.eloLog), levelStat(iconOf("tactique"), "Tactique", "tactique", S.puzzleElo, S.puzzleLog),
+    { icon: iconOf("parties"), label: "Précision", page: "parties", value: percent(average), series: accuracies.length ? accuracies : [0] },
     { icon: "flame", label: "Série", page: "accueil", value: plural(streak(), "jour"), series: work },
   ];
 }
 const statCard = ({ icon, label, value, page, series, delta }: Stat): HTMLElement =>
-  h("a.stat", { href: "#" + page }, svg(ICON[icon]), h("span.stat-text", h("small", label), h("b", value)),
+  h("a.stat", { href: "#" + page }, svg(MENU[icon]), h("span.stat-text", h("small", label), h("b", value)),
     delta ? h("span.delta", { title: "Sur trente jours" }, `${delta > 0 ? "↑" : "↓"} ${Math.abs(delta)}`) : null, sparkline(series));
 
 interface PhaseRow { phase: Phase; perMove: number; moves: number; errors: number }
@@ -77,12 +78,12 @@ function advice(rows: PhaseRow[]): Card[] {
   const due = dueMistakes().length, worst = [...rows].sort((a, b) => b.perMove - a.perMove)[0];
   const weakest = CHAPTERS.filter((c) => (S.themes[c.id]?.[1] ?? 0) >= 4).sort((a, b) => markOf(a.id)! - markOf(b.id)!)[0], mark = weakest && markOf(weakest.id)!;
   const list: Card[] = [];
-  if (due) list.push({ title: `Revoir ${plural(due, "position")}`, sub: "Les fautes de tes propres parties", go: () => go("tactique", "erreurs") });
-  if (worst) list.push({ title: PHASES[worst.phase].work, sub: `Tu perds ${fmt(worst.perMove, 1)} points par coup en ${PHASES[worst.phase].name}`, go: () => go(PHASES[worst.phase].page) });
-  if (weakest && mark < 16) list.push({ title: `Relire : ${lower(weakest.name)}`, sub: `${formatMark(mark)} / 20, ton chapitre le moins réussi`, go: () => go("tactique", weakest.id) });
-  if (!S.games.length) list.push({ title: "Jouer une partie", sub: "Je mesurerai ensuite où tu perds des points", go: () => go("jouer") });
-  if (!S.puzzleCount) list.push({ title: "Méthode de calcul", sub: "Le premier chapitre de tactique", go: () => go("tactique", "methode") });
-  if (!list.length) list.push({ title: "Contrôle mélangé", sub: "Rien d'urgent. Dix positions pour vérifier.", go: () => go("tactique", "melange") });
+  if (due) list.push({ title: `Revoir ${plural(due, "position")}`, icon: iconOf("tactique-erreurs"), sub: "Les fautes de tes propres parties", go: () => go("tactique", "erreurs") });
+  if (worst) list.push({ title: PHASES[worst.phase].work, icon: iconOf(PHASES[worst.phase].page), sub: `Tu perds ${fmt(worst.perMove, 1)} points par coup en ${PHASES[worst.phase].name}`, go: () => go(PHASES[worst.phase].page) });
+  if (weakest && mark < 16) list.push({ title: `Relire : ${lower(weakest.name)}`, icon: "lessons", sub: `${formatMark(mark)} / 20, ton chapitre le moins réussi`, go: () => go("tactique", weakest.id) });
+  if (!S.games.length) list.push({ title: "Jouer une partie", icon: iconOf("jouer"), sub: "Je mesurerai ensuite où tu perds des points", go: () => go("jouer") });
+  if (!S.puzzleCount) list.push({ title: "Méthode de calcul", icon: "lessons", sub: "Le premier chapitre de tactique", go: () => go("tactique", "methode") });
+  if (!list.length) list.push({ title: "Exercices mélangés", icon: iconOf("tactique-melange"), sub: "Rien d'urgent. Dix positions pour vérifier.", go: () => go("tactique", "melange") });
   return list.slice(0, 3);
 }
 
@@ -90,12 +91,12 @@ function markTable(list: Subject[]): HTMLElement {
   const average = mean(list.flatMap((s) => (s.mark === null ? [] : [s.mark]))), cell = (mark: number | null): string => (mark === null ? "—" : `${formatMark(mark)} / 20`);
   return h("table.bulletin",
     h("thead", h("tr", h("th", "Matière"), h("th", "Note"), h("th", "Appréciation"))),
-    h("tbody", list.map((s) => h("tr", h("td", h("a", { href: "#" + s.page }, s.name)), h("td", cell(s.mark)), h("td", remark(s.mark)))),
+    h("tbody", list.map((s) => h("tr", h("td", h("a", { href: "#" + s.page }, titled("span", iconOf(s.page), s.name))), h("td", cell(s.mark)), h("td", remark(s.mark)))),
       h("tr.total", h("td", "Moyenne"), h("td", cell(average)), h("td", average === null ? "" : remark(average)))));
 }
 function phaseBars(rows: PhaseRow[]): HTMLElement {
   const max = Math.max(1, ...rows.map((r) => r.perMove));
-  return h("div.bars", rows.map((r) => h("div", h("b", PHASES[r.phase].name.replace(/^./, (c) => c.toUpperCase())), h("span.bar", { style: { "--v": r.perMove / max } }, h("i")),
+  return h("div.bars", rows.map((r) => h("div", titled("b", iconOf(PHASES[r.phase].page), PHASES[r.phase].name.replace(/^./, (c) => c.toUpperCase())), h("span.bar", { style: { "--v": r.perMove / max } }, h("i")),
     h("span", `${fmt(r.perMove, 1)} points`), h("small", `${plural(r.moves, "coup")}, ${plural(r.errors, "erreur")}`))));
 }
 

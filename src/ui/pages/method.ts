@@ -1,7 +1,8 @@
 // Page « Méthode et sources » : ce qui est mesuré, comment, et avec quelles limites.
 import { h } from "../dom.ts";
 import { badgeSvg } from "../badges.ts";
-import { backLink, section } from "../components/common.ts";
+import { iconOf } from "../sections.ts";
+import { backLink, section, titled } from "../components/common.ts";
 import { CLASSES } from "../../core/classify.ts";
 import { CALIBRATION } from "../../data/calibration.ts";
 import type { Kind } from "../../types.ts";
@@ -25,7 +26,7 @@ const RULE: Record<Kind, string> = {
 const legend = (): HTMLElement =>
   h("ul.legend", (Object.keys(RULE) as Kind[]).map((kind) => h("li", h("span.mark", { html: badgeSvg(kind) }), h("p", h("b", CLASSES[kind].label + ". "), RULE[kind]))));
 export function methodPage(root: HTMLElement): void {
-  root.append(h("header.guide", backLink("Bulletin", "progres"), h("h1", "Méthode et sources"), h("p.lead", "Ce que l'application calcule, comment, et avec quelles limites.")),
+  root.append(h("header.guide", backLink("Bulletin", "progres"), titled("h1", iconOf("progres"), "Méthode et sources"), h("p.lead", "Ce que l'application calcule, comment, et avec quelles limites.")),
     section("1. Note d'un coup", h("p", "Stockfish 19 évalue la position avant et après le coup, en centipions (cp) : 100 cp valent environ un pion. L'évaluation est convertie en espérance de gain W, en pourcentage :"), h("p.formula", "W = 50 + 50 × (2 / (1 + e", h("sup", "−0,00368208 · cp"), ") − 1)"),
       h("p", "La perte d'un coup est la différence entre W après le meilleur coup et W après le coup joué. Exemple : passer de W = 71 % à W = 54 % fait une perte de 17 points, donc une erreur."), legend(),
       h("p", h("b", "Barre sous l'échiquier. "), "Elle convertit la perte en pourcentage : 100 % pour le meilleur coup, 64 % pour une perte de 10 points, 40 % pour 20 points. C'est la formule de précision de Lichess, appliquée à un seul coup :"), h("p.formula", "Q = 103,1668 × e", h("sup", "−0,04354 · perte"), " − 3,1669"),

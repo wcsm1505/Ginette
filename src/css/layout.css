@@ -69,8 +69,9 @@ main > * { min-width: 0; animation: page-in 0.18s ease-out; }
 .board-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: calc(var(--board) + var(--bar)); }
 .board-row.with-eval { grid-template-columns: calc(var(--bar) - 4px) minmax(0, 1fr); gap: 4px; }
 .holder { min-width: 0; }
-.panel-head h1 { font-size: 1.16rem; min-width: 0; flex: 1; }
-.panel-head h1 span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel-head h1 { display: flex; align-items: center; gap: 9px; font-size: 1.16rem; min-width: 0; flex: 1; }
+.panel-head h1 svg { width: 27px; height: 27px; flex: none; }
+.panel-head h1 span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel-info { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table .panel-foot:empty { display: none; }
 
@@ -85,6 +86,7 @@ main > * { min-width: 0; animation: page-in 0.18s ease-out; }
   .board-side { display: grid; justify-items: center; gap: 4px; }
   .board-side > :not(.board-row) { width: 100%; padding: 0 12px; }
   .panel-body > * { margin-left: 12px; margin-right: 12px; }
+  .panel-body > input { width: calc(100% - 24px); }
   .panel-foot { order: 9; position: sticky; bottom: 0; z-index: 10; margin-top: auto; display: flex; gap: 8px; align-items: center; padding: 6px 10px calc(8px + var(--safe-b)); background: var(--nav); }
 
   .table .talk { --slot: 104px; }
