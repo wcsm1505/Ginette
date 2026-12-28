@@ -1,0 +1,4 @@
+// Extrait de puzzles.json l'exemple de chaque chapitre de tactique : la leçon s'ouvre ainsi sans attendre toute la base.
+import fs from "node:fs"; import { CHAPTERS } from "../data/tactics.js";
+const by = new Map(JSON.parse(fs.readFileSync(new URL("../data/puzzles.json", import.meta.url))).puzzles.map((p) => [p[0], p]));
+fs.writeFileSync(new URL("../data/examples.js", import.meta.url), `// Généré par tools/build-examples.mjs : chapitre -> [position, coups] du problème Lichess cité en exemple.\nexport const EXAMPLES = {\n${CHAPTERS.map((c) => { const p = by.get(c.ex); return `  ${JSON.stringify(c.id)}: ${JSON.stringify([p[1], p[2]])},`; }).join("\n")}\n};\n`);

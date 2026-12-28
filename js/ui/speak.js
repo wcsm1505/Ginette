@@ -36,6 +36,8 @@ export function talker(id, { image, size = 72, cls = "", name, head, slot, max }
   return {
     el, step, get busy() { return !done; }, get waiting() { return at < list.length - 1; },
     say(t, o = {}) { list = [t].flat().filter(Boolean).flatMap((x) => pages(x, max)); opt = o; if (o.image !== undefined) draw(o.image); if (!list.length) return this.hush(); el.classList.remove("quiet"); page(0); return this; },
+    /** Affiche un texte d'un coup, sans voix. */
+    show(t) { clearInterval(timer); list = [t]; at = 0; opt = {}; done = true; text.textContent = t; swap(acts); el.classList.remove("talking", "more", "quiet"); return this; },
     /** Trois points : le personnage réfléchit. */
     think() { clearInterval(timer); done = true; list = []; opt = {}; swap(acts); el.classList.remove("talking", "more", "quiet"); el.dataset.mood = "think"; text.replaceChildren(h("span.dots3", { "aria-label": "réfléchit" }, h("i"), h("i"), h("i"))); return this; },
     /** Attend la fin de la phrase en cours, au plus `ms` millisecondes. */

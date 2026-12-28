@@ -3,7 +3,6 @@ import { h, add, swap, dialog, plural } from "./dom.js";
 import { S, save, tally } from "./store.js";
 import { Board } from "./board.js";
 import { sound, moveSound } from "./sound.js";
-import { avatar, portrait } from "./avatars.js";
 import { CHARACTERS, characterById } from "../core/characters.js";
 import { isError } from "../core/classify.js";
 import { marksLegend } from "./method-view.js";
@@ -20,7 +19,9 @@ import { voiced } from "../core/speech.js";
 import { LINES } from "../../data/lines.js";
 import { Chess } from "../../vendor/chess.js";
 import { talker, fold } from "./speak.js";
-import { strip, evalBar, qualityBar, underBoard, chip, moveList, iconBtn, ruler, eloOf, eloErr, versusText, pageHead, pct1, sect, ol } from "./parts.js";
+import { suggested, lower1 } from "./today.js";
+import { guideHead, options } from "./guide-view.js";
+import { strip, evalBar, qualityBar, underBoard, chip, moveList, iconBtn, ruler, eloOf, eloErr, versusText, pct1, sect, ol } from "./parts.js";
 import { MEASURED } from "../../data/measured.js";
 import { recordGame } from "./games.js";
 import { go } from "./router.js";
@@ -28,23 +29,26 @@ import { go } from "./router.js";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const FAMILY_FR = { "e4 e5": "1. e4 e5", "e4 c5": "Sicilienne", "e4 e6": "Française", "e4 c6": "Caro-Kann", "e4 d5": "Scandinave", "d4 d5": "1. d4 d5", "d4 Nf6": "Indienne", "d4 f5": "Hollandaise" };
 const repertoire = (c) => ({ w: [...new Set((c.white ?? []).map((l) => "1. " + san(l.split(" ")[0])))], b: [...new Set((c.black ?? []).map((l) => FAMILY_FR[l.split(" ").slice(0, 2).join(" ")]).filter(Boolean))] });
-const suggested = () => [...CHARACTERS].sort((a, b) => Math.abs(eloOf(a) - S.elo - 40) - Math.abs(eloOf(b) - S.elo - 40))[0];
 
 // ---------- Choix de l'adversaire ----------
 export function playView(root, param) {
   if (S.current && param === "partie") return gameView(root, S.current);
-  let sel = characterById(S.lastOpponent) ?? suggested(), color = S.lastColor ?? "w";
-  const card = h("section.fighter"), scale = ruler(CHARACTERS, { selected: sel.id, me: S.elo, onSelect: (c) => { sel = c; scale.select(c.id); draw(); sound("tick"); } });
+  const s = suggested(), g = S.current, foe = g && characterById(g.opp); let sel = characterById(S.lastOpponent) ?? s, color = S.lastColor ?? "w";
+  const guide = guideHead("jouer", { image: "jouer", advice: foe ? `Ta partie contre ${lower1(foe.name)} n'est pas finie.` : S.setup ? `À ton niveau, je te conseille ${lower1(s.name)}.` : "Dis-moi d'abord ton niveau." });
+  const talk = talker(sel.id, { image: sel.id + "-grand", cls: ".fighter-talk", head: h("div.fighter-name") }), card = h("section.fighter");
+  const scale = ruler(CHARACTERS, { selected: sel.id, me: S.elo, onSelect: (c) => choose(c) }), more = h("div.sheet-card");
+  function choose(c) { sel = c; scale.select(c.id); draw(); guide.talk.skip(); sound("tick"); talk.say([LINES[c.id].hello, c.goal]); }
   function draw() {
-    const m = MEASURED[sel.id], e = expected(S.elo, eloOf(sel)), rep = repertoire(sel);
-    swap(card, h("div.hero", portrait(sel.id), h("div.hero-text", h("h2", sel.name), h("span.elo", eloOf(sel), eloErr(sel) ? h("small", "± " + eloErr(sel)) : null), h("p.who-line", sel.who), h("span.band", band(eloOf(sel)))), h("div.bio", h("p", h("b", "Son jeu. "), sel.bio), h("p", h("b", "Ce que tu travailles contre lui. "), sel.goal, " ", h("a", { href: "#" + sel.see }, "Voir la leçon"), "."))), h("div.sheet-card",
-      h("div.seg", { role: "radiogroup", "aria-label": "Ta couleur" }, [["w", "Blancs"], ["r", "Hasard"], ["b", "Noirs"]].map(([k, l]) => h("button", { role: "radio", "aria-checked": String(color === k), onclick: () => { color = k; draw(); } }, l))),
+    const m = MEASURED[sel.id], e = expected(S.elo, eloOf(sel)), rep = repertoire(sel); talk.as(sel.id, sel.id + "-grand");
+    swap(talk.el.querySelector(".fighter-name"), h("h2", sel.name), h("span.elo", eloOf(sel), eloErr(sel) ? h("small", "± " + eloErr(sel)) : null), h("span.band", band(eloOf(sel))));
+    swap(more, h("div.seg", { role: "radiogroup", "aria-label": "Ta couleur" }, [["w", "Blancs"], ["r", "Hasard"], ["b", "Noirs"]].map(([k, l]) => h("button", { role: "radio", "aria-checked": String(color === k), onclick: () => { color = k; draw(); } }, l))),
       h("div.cta", h("button.primary.big", { onclick: start }, "Jouer contre " + sel.name)),
-      h("label.switch", h("input", { type: "checkbox", checked: S.settings.live, onchange: (ev) => { S.settings.live = ev.target.checked; save(); } }), h("span", h("b", "Indicateurs en direct"), h("small", "Chaque coup est noté sur l'échiquier. Sans eux, l'analyse arrive après la partie."))),
-      h("dl.facts",
-        m ? [h("div", h("dt", "Précision"), h("dd", pct1(m.acc))), m.blunderEvery ? h("div", h("dt", "Une gaffe tous les"), h("dd", plural(m.blunderEvery, "coup"))) : h("div", h("dt", "Gaffes"), h("dd", `0 en ${plural(m.moves, "coup")}`))] : null,
-        h("div", h("dt", "Ton espérance de score"), h("dd", Math.round(e * 100) + " %")), h("div", h("dt", "Ton bilan"), h("dd", versusText(sel.id))),
-        rep.w.length ? h("div", h("dt", "Avec les Blancs"), h("dd", rep.w.join(", "))) : null, rep.b.length ? h("div", h("dt", "Avec les Noirs"), h("dd", rep.b.join(", "))) : null)));
+      fold("Fiche de " + sel.name, h("p", sel.bio), h("p", h("b", "Ce que tu travailles. "), sel.goal, " ", h("a", { href: "#" + sel.see }, "Voir la leçon"), "."),
+        h("dl.facts",
+          m ? [h("div", h("dt", "Précision"), h("dd", pct1(m.acc))), m.blunderEvery ? h("div", h("dt", "Une gaffe tous les"), h("dd", plural(m.blunderEvery, "coup"))) : h("div", h("dt", "Gaffes"), h("dd", `0 en ${plural(m.moves, "coup")}`))] : null,
+          h("div", h("dt", "Ton espérance de score"), h("dd", Math.round(e * 100) + " %")), h("div", h("dt", "Ton bilan"), h("dd", versusText(sel.id))),
+          rep.w.length ? h("div", h("dt", "Avec les Blancs"), h("dd", rep.w.join(", "))) : null, rep.b.length ? h("div", h("dt", "Avec les Noirs"), h("dd", rep.b.join(", "))) : null),
+        h("label.switch", h("input", { type: "checkbox", checked: S.settings.live, onchange: (ev) => { S.settings.live = ev.target.checked; save(); } }), h("span", h("b", "Coups notés en direct"), h("small", "Sinon, l'analyse arrive après la partie.")))));
   }
   function start() {
     if (S.current?.moves.length && !start.sure) return dialog("Remplacer la partie en cours ?", h("p", "La partie commencée sera effacée, sans effet sur ton Elo."), { actions: [["Garder la partie"], ["Nouvelle partie", () => { start.sure = true; start(); }, ".primary"]] });
@@ -52,14 +56,13 @@ export function playView(root, param) {
     S.current = { opp: sel.id, color: color === "r" ? (Math.random() < 0.5 ? "w" : "b") : color, moves: [], helped: false, live: S.settings.live, at: Date.now() };
     save(); sound("start"); go("jouer", "partie");
   }
-  draw();
-  const s = suggested(), g = S.current, foe = g && characterById(g.opp);
-  add(root, [pageHead("Jouer", `Choisis un adversaire parmi ${CHARACTERS.length}. Chaque coup de la partie est noté, puis expliqué.`, { image: "jouer" }),
-    foe ? h("section.panel.resume", h("span.pic", { html: avatar(foe.id, 46) }), h("span", h("b", `Partie en cours contre ${foe.name}`), h("small", plural(Math.ceil(g.moves.length / 2), "coup") + (g.moves.length > 1 ? " joués" : " joué"))), h("button.primary", { onclick: () => go("jouer", "partie") }, "Reprendre")) : null,
-    S.setup ? null : levelCard(() => go("jouer")), scale.el,
-    s.id !== sel.id ? h("p.hint", "Adversaire conseillé pour ton niveau : ", h("button.link", { onclick: () => { sel = s; scale.select(s.id); draw(); } }, `${s.name} (${eloOf(s)})`)) : null, card, guide()]);
+  draw(); talk.show(LINES[sel.id].hello); add(card, [talk.el, more]);
+  const track = foe && Track.from(g.moves);
+  add(root, [guide.el, foe ? options([{ fen: track.chess.fen(), side: g.color, title: `Reprendre contre ${lower1(foe.name)}`, sub: plural(Math.ceil(g.moves.length / 2), "coup") + (g.moves.length > 3 ? " joués" : " joué"), go: () => go("jouer", "partie") }]) : null,
+    S.setup ? null : levelCard(() => go("jouer")), scale.el, card, fold("Méthode, échelle et marques", guideText())]);
+  return () => { guide.destroy(); talk.stop(); };
 }
-function guide() {
+function guideText() {
   const s = suggested(), e = expected(S.elo, eloOf(s)), d = eloOf(s) - S.elo;
   return h("div.sect", h("div.two",
     sect("Méthode pour choisir un coup", ol(["Regarde ce que le dernier coup adverse attaque, et ce qu'il ne défend plus.", "Liste tes échecs, puis tes prises, puis tes menaces.", "Pour le coup retenu, cherche la meilleure réponse adverse, pas celle qui t'arrange.", "Vérifie que la pièce jouée est en sécurité sur sa case d'arrivée, et qu'elle ne défendait rien d'important.", "Joue. Si le coup est mauvais, lis l'explication, puis reprends-le."])),
