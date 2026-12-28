@@ -24,7 +24,7 @@ final class GinetteUITests: XCTestCase {
 
     func testPartieContreUnPersonnage() {
         app.launch()
-        XCTAssertTrue(element("Suivre le Lapin").waitForExistence(timeout: 40), "l'accueil ne s'affiche pas")
+        XCTAssertTrue(element("Suivre le Lapin").waitForExistence(timeout: 90), "l'accueil ne s'affiche pas")
         sleep(3)
         photo("0-accueil")
         app.webViews.links.matching(NSPredicate(format: "label == %@", "Jouer")).firstMatch.tap()
@@ -57,6 +57,7 @@ final class GinetteUITests: XCTestCase {
 
     func testEcrans() {
         app.launch()
+        XCTAssertTrue(element("Suivre le Lapin").waitForExistence(timeout: 90), "l'accueil ne s'affiche pas")
         for (tab, title) in [("Ouvertures", "Explorateur"), ("Tactique", "La fourchette"), ("Finales", "Mat avec la dame"), ("Vieux livres", "Développer en sept coups"), ("Bulletin", "À travailler maintenant")] {
             let link = app.webViews.links.matching(NSPredicate(format: "label == %@", tab)).firstMatch
             XCTAssertTrue(link.waitForExistence(timeout: 40), "onglet \(tab) introuvable")

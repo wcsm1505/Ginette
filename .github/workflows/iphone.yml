@@ -25,7 +25,11 @@ jobs:
           set -o pipefail
           SIM=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; a=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')]; print(([x for x in a if x['name'] in ('iPhone 16','iPhone 17')] or a)[-1]['udid'])")
           xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM"
-          xcodebuild -project ios/Ginette.xcodeproj -scheme Ginette -destination "id=$SIM" -derivedDataPath build-test -resultBundlePath resultat.xcresult test | tail -n 60
+          xcodebuild -project ios/Ginette.xcodeproj -scheme Ginette -destination "id=$SIM" -derivedDataPath build-test build-for-testing | tail -n 15
+          # Sur un simulateur neuf, WebKit met parfois plus de 40 s à charger sa première page : une ouverture à blanc avant les tests, puis une installation propre.
+          APP=build-test/Build/Products/Debug-iphonesimulator/Ginette.app; ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
+          xcrun simctl install "$SIM" "$APP"; xcrun simctl launch "$SIM" "$ID"; sleep 75; xcrun simctl terminate "$SIM" "$ID" || true; xcrun simctl uninstall "$SIM" "$ID"
+          xcodebuild -project ios/Ginette.xcodeproj -scheme Ginette -destination "id=$SIM" -derivedDataPath build-test -resultBundlePath resultat.xcresult test-without-building | tail -n 60
       - name: Extraire les captures d'écran
         if: always()
         run: xcrun xcresulttool export attachments --path resultat.xcresult --output-path captures || true
