@@ -6,13 +6,13 @@
 //  3. p(a) ∝ π(a) · exp(-Δ(a)/τ)      Δ = perte d'espérance de gain mesurée par Stockfish (points de %)
 // La forme 3 est la solution exacte de max E[gain] - τ·KL(p‖π) : jouer fort en restant proche de
 // l'humain. τ → ∞ redonne Maia, τ → 0 redonne Stockfish.
-import type { Character, Color, Move, MoveLike, PieceSymbol, Score } from "../types.ts";
+import type { Character, Color, Move, PieceSymbol, Score } from "../types.ts";
+import { uciOf } from "./uci.ts";
 import { winPct } from "./evaluation.ts";
 import { movePriors } from "./maia-encode.ts";
 
 type Rng = () => number;
 const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-export const uciOf = (m: MoveLike): string => m.from + m.to + (m.promotion || "");
 
 function sample<T>(items: T[], weights: number[], rng: Rng): T {
   let r = rng() * weights.reduce((a, b) => a + b, 0);

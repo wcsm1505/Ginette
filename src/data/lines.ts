@@ -1,5 +1,15 @@
 // Répliques des adversaires. hello : présentation ; good : bon coup du joueur ; wow : coup brillant ; bad : faute du joueur ; oops : le personnage vient de se tromper ; win, lose, draw : fin de partie.
-export const LINES = {
+export interface Lines {
+  hello: string;
+  good: string[];
+  wow: string;
+  bad: string[];
+  oops: string;
+  win: string;
+  lose: string;
+  draw: string;
+}
+export const LINES: Record<string, Lines> = {
   moka: { hello: "Miaou ! Je pousse les pièces au hasard, comme une pelote.", good: ["Mrrr. Pas mal.", "Miaou !"], wow: "Mes yeux sont ronds comme des assiettes.", bad: ["Oh, une pièce qui roule !", "Miam. C'est pour moi ?"], oops: "J'ai poussé ça avec la patte. Regarde bien.", win: "J'ai gagné ? Miaou !", lose: "Je retourne dormir sur le fauteuil.", draw: "Égalité ? Alors une caresse." },
   leo: { hello: "Bill. Je répare les cheminées, et j'apprends les règles.", good: ["C'est propre, ça.", "Je n'aurais pas trouvé."], wow: "On m'a fait sortir de la cheminée avec moins de force.", bad: ["Je crois que ça ne tient pas.", "Il manque un barreau à ton échelle."], oops: "Zut. J'ai encore glissé.", win: "Moi ? J'ai gagné ? Vraiment ?", lose: "Je remonte par la cheminée.", draw: "Match nul. Je note ça sur mon ardoise." },
   zoe: { hello: "Ouaf ! On joue ? On joue ? Je prends tout ce qui bouge !", good: ["Ouaf ! Bien !", "Encore ! Encore !"], wow: "Ouaaaaf !", bad: ["Oh ! Je peux l'attraper ?", "Tu l'as lâchée !"], oops: "J'ai couru trop vite. Regarde.", win: "J'ai rapporté ton roi !", lose: "Encore une ! Allez, encore une !", draw: "Personne n'attrape ? On recommence !" },

@@ -6,6 +6,9 @@ export type { Color, Move, PieceSymbol, Square } from "chess.js";
 /** Évaluation du moteur, du point de vue du camp au trait sauf mention contraire. */
 export type Score = { cp: number; mate?: undefined } | { mate: number; cp?: undefined };
 
+/** Précision de l'analyse, réglable par le joueur. */
+export type Level = "fast" | "normal" | "deep";
+
 /** Une ligne d'analyse : premier coup, évaluation, profondeur, suite principale (notation UCI). */
 export interface Line {
   uci: string;

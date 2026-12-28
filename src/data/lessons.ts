@@ -1,7 +1,27 @@
 // Cours d'ouvertures. Les coups entre crochets [Nf3] sont affichés dans la notation choisie (Cf3).
 // `side` : camp étudié. `trap: true` : ligne contenant une faute adverse à punir (coup suivi de ?).
 // Chaque coup du camp étudié est contrôlé par tools/verify-lessons.mjs (Stockfish 19).
-export const LESSONS = [
+import type { Color } from "../types.ts";
+
+export interface LessonLine {
+  name: string;
+  pgn: string;
+  /** Camp étudié, s'il diffère de celui du cours. */
+  side?: Color;
+  trap?: boolean;
+}
+export interface Lesson {
+  id: string;
+  name: string;
+  side: Color;
+  level: 1 | 2 | 3;
+  family: string;
+  summary: string;
+  why: string;
+  ideas: string[];
+  lines: LessonLine[];
+}
+export const LESSONS: Lesson[] = [
 {
   id: "principes", name: "Principes et premiers pièges", side: "w", level: 1, family: "Bases",
   summary: "Quatre règles suffisent pour sortir de l'ouverture avec une bonne position. Ces lignes montrent ce qui arrive à celui qui ne les respecte pas.",

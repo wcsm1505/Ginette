@@ -21,6 +21,8 @@ export interface GameRecord {
   k?: Kind[];
   l?: number[];
   acc?: [white: number | null, black: number | null];
+  /** Espérance de gain des Blancs après chaque demi-coup, à partir de la position de départ, en %. */
+  w?: number[];
 }
 
 export interface NewGame extends Omit<GameRecord, "pgn"> {

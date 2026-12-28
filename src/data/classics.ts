@@ -1,7 +1,30 @@
 // Leçons tirées de livres anciens, tous dans le domaine public. Les positions et les coups viennent des ouvrages cités ; les commentaires sont rédigés pour Ginette.
 // `pre` : coups joués avant la leçon ; `pgn` : la suite à trouver, avec commentaires entre accolades ; « | » sépare deux bulles.
 // Les coups sont écrits en anglais entre crochets et convertis à l'affichage : [Nf3] -> Cf3. Vérifié par tests/data.test.mjs.
-export const BOOKS = {
+import type { Color } from "../types.ts";
+
+export interface Book {
+  author: string;
+  title: string;
+  year: string;
+  note: string;
+}
+export interface Classic {
+  id: string;
+  part: string;
+  name: string;
+  src: [book: string, place: string];
+  side: Color;
+  /** Position de départ, et coups joués avant la leçon. */
+  fen?: string;
+  pre?: string;
+  intro: string[];
+  pgn: string;
+  keep: string;
+  /** Perte mesurée des coups du livre qui ne sont pas les meilleurs, en points. */
+  loss?: Record<string, number>;
+}
+export const BOOKS: Record<string, Book> = {
   capablanca: { author: "José Raúl Capablanca", title: "Chess Fundamentals", year: "1921", note: "Champion du monde de 1921 à 1927. Son manuel part de positions simples et en tire des règles." },
   staunton: { author: "Howard Staunton", title: "The Blue Book of Chess", year: "édition de 1910", note: "Le manuel de référence en anglais au XIXe siècle, avec un recueil de parties." },
   edge: { author: "Frederick Edge", title: "Exploits and Triumphs of Paul Morphy", year: "1859", note: "Récit du voyage de Morphy en Europe, par son secrétaire." },
@@ -11,10 +34,10 @@ export const BOOKS = {
   etudes: { author: "Barbier, Saavedra, Réti", title: "études de finales", year: "1895 et 1921", note: "Deux positions composées, les plus connues du genre." },
   parties: { author: "Adolf Anderssen", title: "parties", year: "1851 et 1852", note: "Vainqueur du premier tournoi international, à Londres en 1851." },
 };
-export const SHELVES = [
+export const SHELVES: { id: string; name: string }[] = [
   { id: "debuts", name: "Bien débuter" }, { id: "attaque", name: "Attaquer le roi" }, { id: "finales", name: "Finales de rois et de pions" }, { id: "parties", name: "Parties célèbres" },
 ];
-export const CLASSICS = [
+export const CLASSICS: Classic[] = [
   // ---------- Bien débuter ----------
   { id: "developper", part: "debuts", name: "Développer en sept coups", src: ["capablanca", "exemple 17"], side: "w",
     intro: ["Sept coups suffisent pour sortir toutes les pièces utiles. Trouve-les avec les Blancs.", "Deux règles : les cavaliers sortent avant les fous, et chaque pièce ne joue qu'une fois."],
@@ -169,7 +192,7 @@ export const CLASSICS = [
     keep: "Fixe un pion faible, attaque-le avec tout, et mets chaque pièce sur sa meilleure case." },
 ];
 /** Conseils courts, traduits librement. */
-export const MAXIMS = [
+export const MAXIMS: [text: string, book: string][] = [
   ["Ne joue jamais un bon coup sans en avoir cherché un meilleur.", "penn"], ["La dame est bonne à prendre, mais la partie vaut mieux.", "penn"], ["La façon la plus terne de gagner vaut mieux que la plus brillante de perdre.", "penn"],
   ["Tu ne progresses pas en jouant seulement contre des joueurs de ta force.", "penn"], ["Prends le temps qu'il te faut, et pas plus.", "penn"], ["Beaucoup de coups dits mauvais ne le sont que si on sait y répondre.", "penn"],
   ["Ne laisse pas ta main flotter au-dessus de l'échiquier. Décide, puis joue.", "staunton"], ["Une partie perdue contre un bon joueur t'apprend plus que dix parties faciles gagnées.", "staunton"], ["Après une défaite, rejoue la partie et trouve l'endroit de ta première erreur.", "staunton"],

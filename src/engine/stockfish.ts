@@ -1,8 +1,7 @@
 // Client Stockfish pour le navigateur : une file d'attente de recherches dans un Web Worker.
 import { asset } from "../asset.ts";
-import type { Line } from "../types.ts";
+import type { Level, Line } from "../types.ts";
 import { InfoCollector } from "./uci-parse.ts";
-
 
 export interface SearchOptions {
   multipv?: number;
@@ -66,7 +65,6 @@ export class Engine {
   }
 }
 
-export type Level = "fast" | "normal" | "deep";
 export const LEVELS: Record<Level, { label: string; go: string }> = {
   fast: { label: "Rapide", go: "depth 12 movetime 350" },
   normal: { label: "Normale", go: "depth 16 movetime 900" },

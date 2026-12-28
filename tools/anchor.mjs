@@ -4,7 +4,7 @@
 //   node tools/anchor.mjs report <sortie.ndjson>
 import fs from "node:fs"; import zlib from "node:zlib"; import { fork } from "node:child_process"; import { fileURLToPath } from "node:url";
 import { Chess } from "chess.js"; import { MaiaNet } from "../src/core/maia-net.ts"; import { encode } from "../src/core/maia-encode.ts";
-import { CHARACTERS } from "../src/core/characters.ts"; import { pickMove, uciOf } from "../src/core/opponent.ts"; import { winPct, negate } from "../src/core/evaluation.ts"; import { Engine } from "./uci.mjs";
+import { CHARACTERS } from "../src/core/characters.ts"; import { pickMove } from "../src/core/opponent.ts"; import { uciOf } from "../src/core/uci.ts"; import { winPct, negate } from "../src/core/evaluation.ts"; import { Engine } from "./uci.mjs";
 const a = process.argv.slice(2), BOTS = ["karim", "lucie", "tom", "aicha", "hugo", "mei"];
 if (a[0] === "worker") {
   const [, games, out, secs, k, n] = a, e = new Engine(32), nets = new Map(), end = Date.now() + secs * 1000;

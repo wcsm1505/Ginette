@@ -1,41 +1,107 @@
 // État du jour : ce qui est à réviser, la prochaine étape de chaque matière et le programme proposé par le Lapin.
-import { S, today } from "./store.ts";
-import { isDue } from "../core/srs.ts";
-import { CHARACTERS, characterById } from "../core/characters.ts";
-import { CHAPTERS } from "../data/tactics.ts";
-import { LESSONS } from "../data/lessons.ts";
-import { ENDGAMES } from "../data/endgames.ts";
-import { CLASSICS, MAXIMS } from "../data/classics.ts";
-import { eloOf } from "./parts.ts";
 import { Chess } from "chess.js";
+import { S, dayKey } from "./store.ts";
 import { go } from "./router.ts";
+import type { Card } from "./components/common.ts";
+import { lower } from "./components/common.ts";
+import { isDue } from "../core/srs.ts";
+import { characterById } from "../core/characters.ts";
+import { eloOf, suggestedFor } from "../core/levels.ts";
+import { parseLine } from "../core/lesson-parse.ts";
+import { inline } from "../core/names.ts";
+import { sanLine } from "../core/teach.ts";
+import { parseUci } from "../core/uci.ts";
+import { CHAPTERS, type Chapter } from "../data/tactics.ts";
+import { EXAMPLES } from "../data/examples.ts";
+import { LESSONS, type Lesson, type LessonLine } from "../data/lessons.ts";
+import { ENDGAMES, type Endgame } from "../data/endgames.ts";
+import { CLASSICS, MAXIMS, type Classic } from "../data/classics.ts";
+import type { Mistake } from "../core/state.ts";
+import type { Character, Color, Move } from "../types.ts";
 
-export const SERIES = 10; // un contrôle de tactique : dix exercices, deux points chacun
-export const dueMistakes = () => S.mistakes.filter((m) => isDue(m));
-export const dueLines = () => LESSONS.flatMap((L) => L.lines.map((v, i) => ({ L, i })).filter(({ i }) => isDue(S.lines[`${L.id}:${i}`])));
-/** Première ligne d'ouverture jamais apprise, en commençant par l'ouverture déjà entamée. */
-export const nextLine = () => { const open = (L) => L.lines.findIndex((_, i) => !S.lines[`${L.id}:${i}`]), begun = LESSONS.find((L) => open(L) > 0 && L.lines.some((_, i) => S.lines[`${L.id}:${i}`])), L = begun ?? LESSONS.find((x) => open(x) >= 0) ?? LESSONS[0]; return { L, i: Math.max(0, open(L)) }; };
-export const nextChapter = () => (S.puzzleCount ? CHAPTERS.find((c) => c.id !== "methode" && !(S.themes[c.id]?.[1] >= SERIES)) ?? CHAPTERS[1] : CHAPTERS[0]);
-export const endgameOrder = [...ENDGAMES].sort((a, b) => a.level - b.level);
-export const nextEndgame = () => endgameOrder.find((g) => !S.endgames[g.id]) ?? endgameOrder[0];
-export const nextClassic = () => CLASSICS.find((c) => !S.classics[c.id]) ?? CLASSICS[0];
-/** Position de départ d'une leçon de livre et dernier coup joué avant elle. */
-export function opening(c) { const g = new Chess(c.fen ?? undefined); let m = null; for (const s of (c.pre ?? "").split(" ").filter(Boolean)) m = g.move(s); return { fen: g.fen(), last: m && [m.from, m.to] }; }
-export const maxim = () => MAXIMS[Math.floor(Date.now() / 864e5) % MAXIMS.length];
-/** Adversaire le plus proche du niveau du joueur, un peu au-dessus. */
-export const suggested = () => [...CHARACTERS].sort((a, b) => Math.abs(eloOf(a) - S.elo - 40) - Math.abs(eloOf(b) - S.elo - 40))[0];
-const lower = (t) => t.replace(/^./, (x) => x.toLowerCase());
-/** Programme du jour : trois étapes au plus, dans l'ordre conseillé. */
-export function plan() {
-  const d = S.days[today()] ?? {}, m = dueMistakes().length, l = dueLines().length, foe = S.current ? characterById(S.current.opp) : suggested(), ch = nextChapter(), c = nextClassic(), out = [];
-  if (m) out.push({ title: `Revoir ${m > 1 ? `${m} erreurs` : "une erreur"}`, sub: "de tes propres parties", done: false, go: () => go("tactique", "erreurs") });
-  else if (l) out.push({ title: `Réviser ${l > 1 ? `${l} lignes` : "une ligne"}`, sub: "d'ouverture, de mémoire", done: false, go: () => go("ouvertures", "revision") });
-  else out.push({ title: c.name, sub: "un vieux livre", done: (d.classics ?? 0) > 0, go: () => go("livres", c.id) });
-  out.push({ title: ch.id === "methode" ? "Apprendre à calculer" : `Dix exercices : ${lower(ch.name)}`, sub: `tactique, ${Math.min(d.puzzles ?? 0, SERIES)} sur ${SERIES} aujourd'hui`, done: (d.puzzles ?? 0) >= SERIES, go: () => (ch.id === "methode" || !S.themes[ch.id]?.[1] ? go("tactique", ch.id) : go("tactique", ch.id + "-exercices")) });
-  out.push({ title: `${S.current ? "Finir la partie contre" : "Une partie contre"} ${lower1(foe.name)}`, sub: `niveau ${eloOf(foe)}`, done: !S.current && (d.games ?? 0) > 0, go: () => (S.current ? go("jouer", "partie") : go("jouer")) });
-  return out;
+const DAY = 864e5;
+/** Un contrôle de tactique : dix exercices, deux points chacun. */
+export const SERIES = 10;
+
+// ---------- Tactique ----------
+export const dueMistakes = (): Mistake[] => S.mistakes.filter((m) => isDue(m as Parameters<typeof isDue>[0]));
+export function nextChapter(): Chapter {
+  if (!S.puzzleCount) return CHAPTERS[0];
+  return CHAPTERS.find((c) => c.id !== "methode" && (S.themes[c.id]?.[1] ?? 0) < SERIES) ?? CHAPTERS[1];
 }
-/** « Le Dodo » -> « le Dodo » dans une phrase. */
-export const lower1 = (n) => n.replace(/^(Le|La) /, (x) => x.toLowerCase());
-/** « Le Dodo » -> « du Dodo », « La Duchesse » -> « de la Duchesse ». */
-export const of = (n) => n.replace(/^Le /, "du ").replace(/^La /, "de la ").replace(/^(?!du |de la )/, /^[AEIOUÉH]/.test(n) ? "d'" : "de ");
+export interface Example { fen: string; before: Move; side: Color; sans: string[] }
+/** Exemple d'un chapitre : position après le dernier coup adverse, solution, camp de l'élève. */
+export function exampleOf(id: string): Example {
+  const [start, line] = EXAMPLES[id], [first, ...solution] = line.split(" "), chess = new Chess(start);
+  const before = chess.move(parseUci(first)), fen = chess.fen();
+  return { fen, before, side: chess.turn(), sans: sanLine(fen, solution, 20) };
+}
+
+// ---------- Ouvertures ----------
+export interface LineRef { lesson: Lesson; index: number; line: LessonLine; side: Color }
+export const lineKey = (lesson: Lesson, index: number): string => `${lesson.id}:${index}`;
+export const lineRef = (lesson: Lesson, index: number): LineRef => ({ lesson, index, line: lesson.lines[index], side: lesson.lines[index].side ?? lesson.side });
+export const endOfLine = (line: LessonLine): string => parseLine(line.pgn).at(-1)!.fen;
+const allLines = LESSONS.flatMap((lesson) => lesson.lines.map((_, i) => lineRef(lesson, i)));
+const learnt = ({ lesson, index }: LineRef) => S.lines[lineKey(lesson, index)];
+export const dueLines = (): LineRef[] => allLines.filter((ref) => isDue(learnt(ref)));
+/** Première ligne jamais apprise, en commençant par l'ouverture déjà entamée. */
+export function nextLine(): LineRef {
+  const fresh = allLines.filter((ref) => !learnt(ref));
+  const begun = fresh.find(({ lesson }) => lesson.lines.some((_, i) => S.lines[lineKey(lesson, i)]));
+  return begun ?? fresh[0] ?? allLines[0];
+}
+
+// ---------- Finales et livres ----------
+export const ENDGAME_ORDER: Endgame[] = [...ENDGAMES].sort((a, b) => a.level - b.level);
+export const nextEndgame = (): Endgame => ENDGAME_ORDER.find((g) => !S.endgames[g.id]) ?? ENDGAME_ORDER[0];
+export const nextClassic = (): Classic => CLASSICS.find((c) => !S.classics[c.id]) ?? CLASSICS[0];
+/** Position de départ d'une leçon de livre, et dernier coup joué avant elle. */
+export function classicStart(c: Classic): { fen: string; last: Move | null } {
+  const chess = new Chess(c.fen ?? undefined);
+  let last: Move | null = null;
+  for (const s of (c.pre ?? "").split(" ").filter(Boolean)) last = chess.move(s);
+  return { fen: chess.fen(), last };
+}
+export const maximOfDay = (): [text: string, book: string] => MAXIMS[Math.floor(Date.now() / DAY) % MAXIMS.length];
+
+// ---------- Programme ----------
+export const suggested = (): Character => suggestedFor(S.elo);
+const START = new Chess().fen();
+
+function revision(): Card {
+  const day = S.days[dayKey()] ?? {}, mistakes = dueMistakes(), lines = dueLines();
+  if (mistakes.length) {
+    const [m] = mistakes;
+    return { title: mistakes.length > 1 ? `Revoir ${mistakes.length} erreurs` : "Revoir une erreur", sub: "de tes propres parties", fen: m.fen, side: m.fen.split(" ")[1] as Color, go: () => go("tactique", "erreurs") };
+  }
+  if (lines.length) {
+    const [ref] = lines;
+    return { title: lines.length > 1 ? `Réviser ${lines.length} lignes` : "Réviser une ligne", sub: "d'ouverture, de mémoire", fen: endOfLine(ref.line), side: ref.side, go: () => go("ouvertures", "revision") };
+  }
+  const c = nextClassic();
+  return { title: c.name, sub: "un vieux livre", fen: classicStart(c).fen, side: c.side, done: !!day.classics, go: () => go("livres", c.id) };
+}
+function exercises(): Card {
+  const done = S.days[dayKey()]?.puzzles ?? 0, chapter = nextChapter(), { fen, side } = exampleOf(chapter.id), learn = chapter.id === "methode";
+  const tried = !!S.themes[chapter.id]?.[1];
+  return {
+    title: learn ? "Apprendre à calculer" : `Dix exercices : ${lower(chapter.name)}`, sub: `${Math.min(done, SERIES)} sur ${SERIES} aujourd'hui`, fen, side, done: done >= SERIES,
+    go: () => go("tactique", learn || !tried ? chapter.id : chapter.id + "-exercices"),
+  };
+}
+function game(): Card {
+  const current = S.current, foe = (current && characterById(current.opp)) || suggested();
+  return {
+    title: `${current ? "Finir contre" : "Jouer contre"} ${inline(foe.name)}`, sub: `niveau ${eloOf(foe.id)}`,
+    fen: current ? positionOf(current.moves) : START, side: current?.color ?? "w",
+    done: !current && !!S.days[dayKey()]?.games, go: () => go(current ? "partie" : "jouer"),
+  };
+}
+export function positionOf(moves: string[]): string {
+  const chess = new Chess();
+  for (const m of moves) chess.move(m);
+  return chess.fen();
+}
+/** Trois étapes, dans l'ordre conseillé. */
+export const plan = (): Card[] => [revision(), exercises(), game()];

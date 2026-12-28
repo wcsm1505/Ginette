@@ -1,5 +1,5 @@
 // Généré par tools/build-examples.mjs : chapitre -> [position, coups] du problème Lichess cité en exemple.
-export const EXAMPLES = {
+export const EXAMPLES: Record<string, [fen: string, moves: string]> = {
   "methode": ["r3b1k1/q2P1pp1/6np/1p6/2pQN3/5P2/6PP/3R1BK1 b - - 0 37","a7d4 d1d4 e8d7 d4d7"],
   "hangingPiece": ["2r1k1r1/1b3p1p/p2pq3/2pn4/1p2B3/1P1QPN2/P4PPP/2R2RK1 b - - 3 20","g8g2 g1g2 d5f4 e3f4"],
   "mateIn1": ["8/p3b3/2Bpkp1p/6p1/2PPPp2/2Nn1P1P/Pr3P2/5KR1 w - - 1 26","c3b5 b2f2"],

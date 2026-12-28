@@ -1,7 +1,7 @@
 // Contrôle de l'ancrage : dans une même position, un réseau Maia tiré à température 1 perd-il autant qu'un humain
 // de son niveau d'entraînement ?   node tools/anchor-maia.mjs <parties.ndjson> <secondes> [processus]
 import fs from "node:fs"; import zlib from "node:zlib"; import { fork } from "node:child_process"; import { fileURLToPath } from "node:url";
-import { Chess } from "chess.js"; import { MaiaNet } from "../src/core/maia-net.ts"; import { encode, movePriors } from "../src/core/maia-encode.ts"; import { uciOf } from "../src/core/opponent.ts"; import { winPct, negate } from "../src/core/evaluation.ts"; import { Engine } from "./uci.mjs";
+import { Chess } from "chess.js"; import { MaiaNet } from "../src/core/maia-net.ts"; import { encode, movePriors } from "../src/core/maia-encode.ts"; import { uciOf } from "../src/core/uci.ts"; import { winPct, negate } from "../src/core/evaluation.ts"; import { Engine } from "./uci.mjs";
 const a = process.argv.slice(2), NETS = [1500, 1700, 1900];
 if (a[0] === "worker") {
   const [, file, secs, k, n] = a, e = new Engine(32), nets = new Map(), end = Date.now() + secs * 1000, out = [];

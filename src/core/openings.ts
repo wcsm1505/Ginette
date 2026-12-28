@@ -1,8 +1,8 @@
 // Base d'ouvertures : noms, positions théoriques et statistiques de parties humaines.
 import { asset } from "../asset.ts";
 import { posKey } from "./poskey.ts";
-/** Nom d'une ouverture : code ECO, nom français, nom anglais. */
-export type OpeningName = [eco: string, fr: string, en: string];
+/** Nom d'une ouverture : code ECO, nom français, nom anglais, coups en SAN. */
+export type OpeningName = [eco: string, fr: string, en: string, moves: string];
 /** Contenu de public/data/openings.json : une colonne par champ, une ligne par position. */
 export interface OpeningData {
   games: number;

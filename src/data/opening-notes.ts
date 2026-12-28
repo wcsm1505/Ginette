@@ -1,6 +1,6 @@
 // Une explication par coup pour les positions des cours qui n'ont pas de commentaire dans data/lessons.js, ou pas dans toutes les lignes.
 // Clé : position (FEN sans compteurs) après le coup. Les affirmations sont contrôlées par tests/data.test.mjs.
-export const NOTES = {
+export const NOTES: Record<string, string> = {
   "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -": "Les Noirs occupent le centre et contrôlent d4 et f4.",
   "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq -": "Développe le cavalier et protège e5.",
   "r1bqkb1r/pppp1B1p/5np1/4p3/3nP3/1Q6/PPPP1PPP/RNB1K1NR b KQkq -": "La dame b3 est attaquée par le cavalier d4. Les Blancs prennent d'abord f7 avec échec.",

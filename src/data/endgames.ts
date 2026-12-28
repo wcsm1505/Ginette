@@ -1,5 +1,18 @@
 // Finales essentielles. `goal` : résultat théorique à obtenir pour le camp `side` (contrôlé par tools/verify-endgames.mjs).
-export const ENDGAMES = [
+import type { Color } from "../types.ts";
+
+export interface Endgame {
+  id: string;
+  name: string;
+  level: 1 | 2 | 3;
+  side: Color;
+  goal: "win" | "draw";
+  fen: string;
+  /** Nombre de coups pour gagner, ou à tenir. */
+  max: number;
+  text: string[];
+}
+export const ENDGAMES: Endgame[] = [
   { id: "dame", name: "Mat avec la dame", level: 1, side: "w", goal: "win", fen: "8/8/8/4k3/8/8/8/3QK3 w - - 0 1", max: 10,
     text: ["Place la dame à une distance de cavalier du roi adverse : elle réduit son rectangle sans jamais donner pat.", "Recopie ensuite chaque déplacement du roi noir avec la dame jusqu'au bord.", "Quand le roi est au bord, arrête la dame et approche ton roi. Mat dame contre roi, protégée par le roi.", "Danger : avant chaque coup, vérifie que le roi noir garde une case. Sinon, c'est pat."] },
   { id: "tour", name: "Mat avec la tour", level: 1, side: "w", goal: "win", fen: "8/8/8/4k3/8/8/8/R3K3 w - - 0 1", max: 16,

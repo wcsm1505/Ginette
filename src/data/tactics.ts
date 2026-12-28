@@ -1,14 +1,33 @@
 // Cours de tactique. Chaque chapitre : définition, comment le reconnaître, méthode, erreurs fréquentes, exemple corrigé
 // (identifiant d'un problème Lichess présent dans puzzles.json) et ce qu'il faut retenir.
 // Les coups sont écrits en anglais entre crochets et convertis à l'affichage : [Nf3] -> Cf3.
-export const PARTS = [
+export interface Part {
+  id: string;
+  name: string;
+  why: string;
+}
+export interface Chapter {
+  id: string;
+  part: string;
+  name: string;
+  /** Définition, puis signes à repérer, méthode, erreurs fréquentes et règle à retenir. */
+  def: string;
+  voir: string[];
+  methode: string[];
+  pieges: string[];
+  retenir: string;
+  /** Identifiant du problème Lichess servant d'exemple. */
+  ex: string;
+  note: string;
+}
+export const PARTS: Part[] = [
   { id: "bases", name: "Première partie. Les motifs de base", why: "Les chapitres suivants s'appuient sur ces motifs. Travaille-les dans l'ordre." },
   { id: "mat", name: "Deuxième partie. Mater", why: "Un mat se calcule jusqu'au bout : cases de fuite, prise, interposition." },
   { id: "forcer", name: "Troisième partie. Forcer une pièce adverse", why: "On ne trouve pas toujours une cible toute faite. Ces motifs servent à en créer une." },
   { id: "calmes", name: "Quatrième partie. Les coups calmes", why: "Le bon coup n'est pas toujours un échec ou une prise. Ces thèmes demandent un calcul plus long." },
   { id: "finales", name: "Cinquième partie. Finales et ouverture", why: "Avec peu de pièces, la tactique porte sur les cases, la promotion et l'opposition. Le dernier chapitre traite les quinze premiers coups." },
 ];
-export const CHAPTERS = [
+export const CHAPTERS: Chapter[] = [
   { id: "methode", part: "bases", name: "Méthode de calcul",
     def: "Calculer, c'est examiner les coups dans un ordre fixe : les échecs, puis les prises, puis les menaces. Ces coups limitent les réponses adverses, donc le calcul reste court.",
     voir: ["Un échec laisse souvent moins de cinq réponses légales, contre une trentaine après un coup quelconque.", "Une prise oblige l'adversaire à reprendre ou à perdre du matériel.", "Une menace de mat ou de prise d'une pièce oblige l'adversaire à réagir au coup suivant."],
@@ -207,5 +226,5 @@ export const CHAPTERS = [
     retenir: "Un roi au centre et une diagonale ouverte : cherche l'échec de dame.", ex: "x0Pxh", note: "Les Blancs ont joué f4 : la diagonale h4-e1 est ouverte." },
 ];
 /** Nom et définition par thème, pour les listes et les statistiques. */
-export const THEMES = Object.fromEntries(CHAPTERS.filter((c) => c.id !== "methode").map((c) => [c.id, [c.name.replace(/^(La|Le|Les) |^L'/, "").replace(/^./, (x) => x.toUpperCase()), c.def]]));
+export const THEMES: Record<string, [name: string, definition: string]> = Object.fromEntries(CHAPTERS.filter((c) => c.id !== "methode").map((c) => [c.id, [c.name.replace(/^(La|Le|Les) |^L'/, "").replace(/^./, (x) => x.toUpperCase()), c.def]]));
 export const chapterNo = (id: string): number => CHAPTERS.findIndex((c) => c.id === id);

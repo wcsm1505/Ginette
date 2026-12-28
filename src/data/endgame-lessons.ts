@@ -1,6 +1,12 @@
 // Leçons de finales : utilité, démonstration commentée, erreurs fréquentes, règle à retenir.
 // Les démonstrations sont contrôlées coup par coup par tools/verify-endgames.mjs (Stockfish 19).
-export const ENDGAME_LESSONS = {
+export interface EndgameLesson {
+  why: string;
+  pieges: string[];
+  retenir: string;
+  demo: string;
+}
+export const ENDGAME_LESSONS: Record<string, EndgameLesson> = {
   dame: { why: "C'est la conclusion de presque toutes les parties où un pion se promeut. Sans méthode, on donne pat et la partie est nulle.",
     pieges: ["Donner échec à chaque coup : le roi ressort du bord et tu perds des coups.", "Continuer à copier quand le roi est dans le coin : c'est pat."], retenir: "Dame à distance de cavalier, on copie le roi jusqu'au bord, on s'arrête, puis le roi approche.",
     demo: "Qd3 {La dame est à une distance de cavalier du roi noir (une colonne, deux rangées). Il ne peut plus descendre sous la 4e rangée ni passer à gauche.} Kf6 Qe4 {Le roi a bougé d'une case en diagonale. La dame copie le même déplacement : le rectangle rétrécit.} Kg5 Qf3 {Même copie : une case à droite, une case en bas.} Kg6 Qf4 {Le roi monte d'une rangée, la dame aussi.} Kg7 Qf5 Kg8 Qf6 {Le roi est au bord. Sa seule case est h7.} Kh7 Qg5 {Dernière copie : le roi est maintenant enfermé entre h7 et h8.} Kh8 {Moment critique. Copier encore avec Dg6 donnerait pat : le roi n'aurait plus de case et ne serait pas en échec.} Kf2 {La dame ne bouge plus. C'est le roi blanc qui avance.} Kh7 Kf3 Kh8 Kf4 Kh7 Kf5 Kh8 Kf6 {Le roi blanc protège g7. Tout est prêt.} Kh7 Qg7# {La dame est protégée par le roi f6. Elle contrôle g8, h8, g6 et h6 : mat.}" },

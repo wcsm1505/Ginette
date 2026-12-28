@@ -1,5 +1,5 @@
 // Généré par tools/measure.mjs : précision moyenne (%) et nombre de coups par gaffe, sur les parties du tournoi.
-export const MEASURED = {
+export const MEASURED: Record<string, { acc: number; blunderEvery: number | null; moves: number }> = {
  "moka": {
   "acc": 45,
   "blunderEvery": 2,
