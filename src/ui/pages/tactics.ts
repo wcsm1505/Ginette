@@ -37,7 +37,7 @@ function programme(root: HTMLElement): () => void {
     cards([
       n ? { title: "Mes erreurs", sub: `${plural(n, "position")} de tes parties`, fen: first.fen, side: first.fen.split(" ")[1] as Color, go: () => go("tactique", "erreurs") } : null,
       { title: chapter.name, sub: `Chapitre ${chapterNo(chapter.id) + 1}, ${tried ? "exercices" : "leçon"}`, fen, side, go: () => go("tactique", tried ? chapter.id + "-exercices" : chapter.id) },
-      { title: "Contrôle mélangé", sub: "Dix positions, sans savoir quoi chercher", image: "prof-grand", go: () => go("tactique", "melange") },
+      { title: "Contrôle mélangé", sub: "Dix positions, sans savoir quoi chercher", image: "tactique", go: () => go("tactique", "melange") },
     ]),
     PARTS.map((part) => section(part.name.replace(/^.*? partie\. /, ""), h("ol.chapters", CHAPTERS.filter((c) => c.part === part.id).map(row)))),
     fold("Méthode : comment travailler",

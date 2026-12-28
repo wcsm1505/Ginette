@@ -7,6 +7,14 @@
   font-weight: 400 900;
   font-display: swap;
 }
+/* Lettres d'Europe centrale, pour les noms d'ouvertures. */
+@font-face {
+  font-family: "Golos Text";
+  src: url("/vendor/fonts/golos-text-latin-ext-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+100-107, U+10A-113, U+116-11B, U+11E-123, U+12A-12B, U+139-13E, U+141-148, U+150-151, U+154-15B, U+15E-161, U+164-165, U+16A-17E;
+}
 
 :root {
   --page: #003b5c;
@@ -19,13 +27,12 @@
   --line: #1d5270;
   --ink: #fff;
   /* Texte posé sur du blanc : bulles. */
-  --dark: #14242f;
+  --dark: #2a4d63;
   --ink-2: #d5e3eb;
   --focus: #fff;
 
-  /* Texte courant dans la police du système, comme une application installée ; titres, chiffres et boutons en Golos Text. */
-  --font: -apple-system, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --title: "Golos Text", var(--font);
+  /* Une seule police pour tout le site. */
+  --font: "Golos Text", "Segoe UI", system-ui, sans-serif;
   --radius: 8px;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -54,7 +61,7 @@ a, img { -webkit-user-drag: none; }
 
 h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
-h1, h2, h3 { font-family: var(--title); font-weight: 800; line-height: 1.2; text-wrap: balance; }
+h1, h2, h3 { font-weight: 800; line-height: 1.2; text-wrap: balance; }
 h1 { font-size: 1.9rem; }
 h2 { font-size: 1.28rem; }
 h3 { font-size: 1.08rem; }
@@ -87,7 +94,6 @@ button, a.button {
   border-radius: var(--radius);
   background: var(--raised);
   box-shadow: 0 3px 0 var(--edge);
-  font-family: var(--title);
   font-weight: 700;
   cursor: pointer;
   touch-action: manipulation;

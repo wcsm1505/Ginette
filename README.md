@@ -98,6 +98,7 @@ Code sous [GPL-3.0](LICENSE).
 | Parties humaines | [lichess-combined-puzzle-game-db](https://github.com/mcognetta/lichess-combined-puzzle-game-db) | CC0 |
 | Leçons des vieux livres | Capablanca, *Chess Fundamentals* (1921) ; Staunton, *The Blue Book of Chess* ; Edge, *Exploits and Triumphs of Paul Morphy* (1859) ; Penn, *Maxims and Hints* (1833) ; via [Project Gutenberg](https://www.gutenberg.org) | Domaine public |
 | Police | [Golos Text](https://github.com/googlefonts/golos-text) | OFL-1.1 |
-| Illustrations | John Tenniel, 1865 et 1871, numérisées par [Standard Ebooks](https://standardebooks.org) ([détail](vendor/tenniel/SOURCE.md)) | Domaine public |
+| Illustrations | John Tenniel, 1865 et 1871, numérisées par [Standard Ebooks](https://standardebooks.org) ([détail](public/vendor/tenniel/SOURCE.md)) | Domaine public |
+| Objets des sections | John Tenniel (1871), A. C. Hobbs (1853), J. W. Zaehnsdorf (1890), mis en couleur ([détail](public/vendor/objets/SOURCE.md)) | Domaine public |
 | Seuils de classement | [Chess.com](https://support.chess.com/en/articles/8572705) | |
 | Espérance de gain, précision | [Lichess](https://lichess.org/page/accuracy) | |

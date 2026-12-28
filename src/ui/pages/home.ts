@@ -5,7 +5,7 @@ import { dayKey, S, save } from "../store.ts";
 import { go } from "../router.ts";
 import { ICON, type IconName } from "../icons.ts";
 import { sound } from "../sound.ts";
-import { plate } from "../avatars.ts";
+import { emblem } from "../avatars.ts";
 import { Talker } from "../talker.ts";
 import { dailyPuzzle, dailySolved, loadPuzzles } from "../puzzles.ts";
 import { titleOf } from "../games.ts";
@@ -22,7 +22,7 @@ import { parseUci } from "../../core/uci.ts";
 import type { Color } from "../../types.ts";
 import { HELLO, RABBIT, type SectionId } from "../../data/rabbit.ts";
 
-const SECTIONS: [SectionId, image: string][] = [["jouer", "jouer"], ["tactique", "prof-grand"], ["ouvertures", "ouvertures"], ["finales", "ravi-grand"], ["livres", "chenille-grand"]];
+const SECTIONS: SectionId[] = ["jouer", "tactique", "ouvertures", "finales", "livres"];
 const PACES: [control: string, label: string][] = [["5+0", "5 min"], ["10+0", "10 min"], ["libre", "Libre"]];
 const RECENT = 8;
 /** Temps d'arrêt de la souris avant que le Lapin réagisse, en ms. */
@@ -84,7 +84,7 @@ function dailyBox(): HTMLElement {
     chess.move(parseUci(moves[0]));
     board.replaceChildren(miniBoard(chess.fen(), chess.turn()));
     title.textContent = chess.turn() === "w" ? "Les Blancs jouent" : "Les Noirs jouent";
-    level.textContent = `Niveau ${elo}${dailySolved() ? ", résolu ✓" : ""}`;
+    level.textContent = `Niveau ${elo}${dailySolved() ? ", résolu" : ""}`;
   });
   return el;
 }
@@ -122,7 +122,7 @@ export function homePage(root: HTMLElement): () => void {
     h("div.home",
       h("div.home-main",
         h("section.box.recent", h("h2", "Historique des parties"), history),
-        h("section.sect", h("h2", "Sections"), h("div.sections", SECTIONS.map(([id, image]) => h("a.tile-link", { href: "#" + id, "data-section": id }, plate(image), h("b", RABBIT[id].name)))))),
+        h("section.sect", h("h2", "Sections"), h("div.sections", SECTIONS.map((id) => h("a.tile-link", { href: "#" + id, "data-section": id }, emblem(id), h("b", RABBIT[id].name)))))),
       h("aside.home-side", dailyBox()))]);
   return () => {
     clearTimeout(timer);

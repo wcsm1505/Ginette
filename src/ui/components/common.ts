@@ -2,7 +2,7 @@
 import { fmt, h, svg, swap, type Child } from "../dom.ts";
 import { ICON, type IconName } from "../icons.ts";
 import { PIECE_CLASS } from "../board.ts";
-import { plate } from "../avatars.ts";
+import { emblem } from "../avatars.ts";
 import { sound } from "../sound.ts";
 import { CHAPTERS, chapterNo } from "../../data/tactics.ts";
 import type { Color, PieceSymbol } from "../../types.ts";
@@ -32,12 +32,13 @@ export interface Card {
   sub?: string | null;
   fen?: string;
   side?: Color;
+  /** Objet en couleur, à la place du diagramme. */
   image?: string;
   done?: boolean;
   go: () => void;
 }
 const thumbnail = ({ fen, side, image }: Card): HTMLElement | null =>
-  fen ? miniBoard(fen, side) : image ? h("span.thumb", plate(image)) : null;
+  fen ? miniBoard(fen, side) : image ? h("span.thumb", emblem(image)) : null;
 const open = (card: Card) => (): void => { sound("tick"); card.go(); };
 
 /** Carte : diagramme au-dessus du titre. */

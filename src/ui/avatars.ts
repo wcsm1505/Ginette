@@ -15,6 +15,8 @@ export function portrait(id: string | null): HTMLElement {
   return h("span.pic", { html: pawn(id === "me" ? "#fff" : "#111") });
 }
 
-/** Gravure entière d'un personnage ou d'une section. */
+/** Gravure entière d'un personnage. */
 export const plate = (name: string, alt = ""): HTMLElement => h("figure.plate", h("img", { src: source(name), alt, decoding: "async" }));
+/** Objet en couleur qui résume une section (voir public/vendor/objets/SOURCE.md). */
+export const emblem = (section: string): HTMLElement => h("figure.plate.emblem", h("img", { src: asset(`vendor/objets/${section}.webp`), alt: "", decoding: "async" }));
 export const fullPlate = (id: string): HTMLElement => plate(id + "-grand");

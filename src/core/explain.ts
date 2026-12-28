@@ -60,7 +60,7 @@ export function explain({ r, fenBefore, fenAfter, move, bestPv = [], reply = nul
       else if (s.swing >= 2) text.push(`${san(best.san)} gagnait ${pts(s.swing)} de matériel${e ? ` : le coup ${e}` : ""}.`);
       else text.push(`${san(best.san)} était plus précis${e ? ` : le coup ${e}` : ""}.`);
     }
-    text.push(`Espérance de gain des ${COLOR[us]} : ${pct(r.winBefore)}\u00a0→\u00a0${pct(r.winAfter)}.`);
+    text.push(`Espérance de gain des ${COLOR[us]} : ${pct(r.winBefore)}, puis ${pct(r.winAfter)}.`);
     return { text, best };
   }
 

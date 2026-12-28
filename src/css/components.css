@@ -34,7 +34,7 @@
 .bubble::before { content: ""; position: absolute; left: -11px; top: 16px; width: 12px; height: 18px; background: #fff; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 .bubble > * { position: relative; z-index: 2; }
 .speaker:empty, .acts:empty { display: none; }
-.speaker { font: 800 0.95rem/1.3 var(--title); }
+.speaker { font: 800 0.95rem/1.3 var(--font); }
 .say .hid { visibility: hidden; }
 .next { display: none; }
 .more .bubble { padding-right: 42px; }
@@ -90,7 +90,7 @@
   border-radius: var(--radius);
   background: var(--panel);
   color: var(--ink-2);
-  font: 800 1.5rem/1 var(--title);
+  font: 800 1.5rem/1 var(--font);
   font-variant-numeric: tabular-nums lining-nums;
 }
 .clock.running { background: #fff; color: var(--page); }
@@ -152,12 +152,13 @@
 }
 .thumb { display: block; aspect-ratio: 1; border-radius: 4px; overflow: hidden; }
 .thumb .plate { height: 100%; border-radius: 0; }
+.thumb .emblem { padding: 8px; }
 .thumb img { height: 100%; object-fit: contain; }
 .card-text { display: grid; gap: 2px; min-width: 0; line-height: 1.3; }
 .card-text small { color: var(--ink-2); }
 /* Trois cartes : la ligne reste entière sur téléphone ; sur ordinateur, le diagramme passe à gauche du titre. */
 .cards:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.done .card-text b::after { content: "\00a0✓"; }
+.done .card-text b::after { content: ""; display: inline-block; width: 0.55em; height: 0.28em; margin: 0 0 0.28em 0.5em; border: solid; border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
 .choices { display: grid; gap: 10px; }
 .choice { justify-content: flex-start; gap: 14px; min-height: 62px; padding: 8px 14px 8px 10px; text-align: left; font-weight: 400; }
 .choice .mini, .choice .thumb { width: 72px; flex: none; }
@@ -180,7 +181,7 @@ ol.ideas > li::before { content: counter(step) "."; position: absolute; left: 0;
 .defs dt { font-weight: 700; }
 .fold { border-radius: 8px; background: var(--panel); }
 .panel .fold { background: var(--page); }
-.fold summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; font: 700 1rem/1.3 var(--title); cursor: pointer; list-style: none; }
+.fold summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; font: 700 1rem/1.3 var(--font); cursor: pointer; list-style: none; }
 .fold summary::-webkit-details-marker { display: none; }
 .fold summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
 .fold[open] summary::after { transform: translateY(2px) rotate(225deg); }
@@ -188,7 +189,7 @@ ol.ideas > li::before { content: counter(step) "."; position: absolute; left: 0;
 .box { display: grid; gap: 4px; padding: 16px; border-radius: 8px; background: var(--panel); }
 .box > h2, .box > header { margin-bottom: 8px; }
 .wide-button { width: 100%; }
-.back { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; width: fit-content; font: 700 1rem/1.3 var(--title); }
+.back { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; width: fit-content; font: 700 1rem/1.3 var(--font); }
 .back svg { width: 20px; height: 20px; }
 
 .guide { display: grid; gap: 14px; --face: 84px; --slot: 86px; }
