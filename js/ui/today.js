@@ -37,3 +37,5 @@ export function plan() {
 }
 /** « Le Dodo » -> « le Dodo » dans une phrase. */
 export const lower1 = (n) => n.replace(/^(Le|La) /, (x) => x.toLowerCase());
+/** « Le Dodo » -> « du Dodo », « La Duchesse » -> « de la Duchesse ». */
+export const of = (n) => n.replace(/^Le /, "du ").replace(/^La /, "de la ").replace(/^(?!du |de la )/, /^[AEIOUÉH]/.test(n) ? "d'" : "de ");

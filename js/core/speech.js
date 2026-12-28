@@ -48,6 +48,16 @@ function one(t, { speaker = null, actor = "tu" } = {}) {
   }
   return out.replace(/\u0001/g, "o").replace(/ {2,}/g, " ");
 }
+// Verbes par lesquels commencent les notes d'ouverture (« Développe le cavalier et contrôle e4. »), à la 3e personne.
+const NOTE = new Set("développe attaque protège prépare échange reprend contrôle occupe prend ouvre empêche récupère menace défend gagne vise cloue soutient chasse supprime évite libère laisse accepte force donne offre garde pare sort met frappe propose bloque consolide tient limite retire surveille freine provoque ferme attire renouvelle néglige affaiblit crée rend avance transpose quitte fixe anticipe tente oppose rompt répond exploite neutralise tend copie perd demande verrouille commence oblige centralise achève complète relie active répète conserve place renforce sacrifie abandonne déplace ramène recule".split(" "));
+const IRR = { reprend: "reprends", prend: "prends", défend: "défends", rend: "rends", répond: "réponds", tend: "tends", perd: "perds", met: "mets", sort: "sors", tient: "tiens", soutient: "soutiens", rompt: "romps", affaiblit: "affaiblis" };
+const person = (v, tu) => IRR[v] ?? (tu ? v + "s" : v);
+/** Note écrite sans sujet, dite par un personnage : « Développe… » devient « Tu développes… » ou « Je développe… ». */
+export function noted(t, actor) {
+  const m = /^(\p{Lu}\p{Ll}+)(?= )/u.exec(t), v = m?.[1].toLowerCase(); if (!v || !NOTE.has(v)) return t;
+  const tu = actor === "tu", stop = t.search(/ (?:qui|que|où|dont|pour|afin|sans|comme) | : | ; |[.!?](?: |$)/), end = stop < 0 ? t.length : stop, head = t.slice(v.length, end);
+  return cap(tu ? "tu " + person(v, true) : je(person(v, false))) + head.replace(/(, | et | puis )(\p{Ll}+)(?= )/gu, (x, sep, w) => (NOTE.has(w) ? sep + person(w, tu) : x)) + t.slice(end);
+}
 /** Phrases qui n'ont pas leur place dans une bulle : statistiques et variantes écrites, montrées ailleurs. */
 export const written = (t) => /^(Espérance de gain|Suite) :/.test(t);
 

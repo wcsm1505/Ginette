@@ -29,13 +29,13 @@ export function talker(id, { image, size = 72, cls = "", name, head, slot, max }
     }, 24);
   }
   function page(n) {
-    at = n; const last = n === list.length - 1; el.classList.remove("more"); el.dataset.mood = opt.mood ?? ""; type(list[n]);
+    at = n; const last = n === list.length - 1; el.classList.remove("more"); el.dataset.mood = opt.mood ?? ""; el.classList.toggle("long", list[n].length > 100); type(list[n]);
     swap(acts, last || slot ? (opt.actions ?? []).map(([l, f, c]) => h("button.small" + (c ?? ""), { onclick: (e) => { e.stopPropagation(); f(); } }, l)) : null);
   }
   function step() { if (!done) { finish(); if (at === list.length - 1) opt.onend?.(); } else if (at < list.length - 1) page(at + 1); else opt.more?.(); }
   return {
     el, step, get busy() { return !done; }, get waiting() { return at < list.length - 1; },
-    say(t, o = {}) { list = [t].flat().filter(Boolean).flatMap((x) => pages(x, max)); opt = o; if (o.image !== undefined) draw(o.image); if (!list.length) return this.hush(); el.classList.remove("quiet"); page(0); return this; },
+    say(t, o = {}) { list = [t].flat().filter(Boolean).flatMap((x) => pages(x, innerWidth < 700 ? Math.min(max ?? 135, 112) : max)); opt = o; if (o.image !== undefined) draw(o.image); if (!list.length) return this.hush(); el.classList.remove("quiet"); page(0); return this; },
     /** Affiche un texte d'un coup, sans voix. */
     show(t) { clearInterval(timer); list = [t]; at = 0; opt = {}; done = true; text.textContent = t; swap(acts); el.classList.remove("talking", "more", "quiet"); return this; },
     /** Trois points : le personnage réfléchit. */

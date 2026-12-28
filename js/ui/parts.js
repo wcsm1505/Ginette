@@ -3,10 +3,8 @@ import { h, svg, swap, ICON, fmt } from "./dom.js";
 import { avatar, plate } from "./avatars.js";
 import { badgeSvg } from "./badges.js";
 import { CLASSES } from "../core/classify.js";
-import { coach } from "../core/coach.js";
-import { PROF } from "../core/characters.js";
 import { CHAPTERS, chapterNo } from "../../data/tactics.js";
-import { san, moveLabel } from "../core/notation.js";
+import { san } from "../core/notation.js";
 import { material } from "../core/tactics.js";
 import { winPct, formatScore } from "../core/evaluation.js";
 import { CALIBRATION } from "../../data/calibration.js";
@@ -51,20 +49,8 @@ export function qualityBar() {
 export const underBoard = (el, bar = true) => h("div.board-row.under" + (bar ? "" : ".nobar"), bar ? h("span") : null, h("div.holder", el));
 /** Lien vers un chapitre du cours de tactique. */
 export function chapterLink(id) { const c = CHAPTERS.find((x) => x.id === id); return c ? h("a", { href: "#tactique-" + id }, `Chapitre ${chapterNo(id) + 1}, ${c.name.replace(/^./, (x) => x.toLowerCase())}`) : null; }
-/** Rubriques d'explication : [{ label, text[], rule }]. */
-export const explained = (blocks) => h("dl.expl", blocks.map((b) => h("div" + (b.rule ? ".rule" : ""), h("dt", b.label), b.text.length ? h("dd", b.text.map((t) => h("p", t))) : null, b.rule ? h("dd", h("p", b.rule[0], b.rule[1] ? [" ", chapterLink(b.rule[1]), "."] : null)) : null)));
-/** Carte d'un coup jugé : marque, titre, rubriques et boutons. `pov` : couleur de l'élève. */
-export function verdictCard(el, v, { ply, who, actions = [], pov = null, quiz = false, blocks } = {}) {
-  if (!v) return swap(el);
-  const c = CLASSES[v.kind];
-  swap(el, h("div.verdict", h("span.vb", { html: badgeSvg(v.kind) }),
-    h("div.vt", h("h3", h("span.mv", moveLabel(ply, v.san)), " : ", c.label.toLowerCase()), who ? h("small", who) : null,
-      actions.length ? h("div.row", actions.map(([l, f, k]) => h("button.small" + (k ?? ""), { onclick: f }, l))) : null, explained(blocks ?? coach(v, { pov, quiz })))));
-}
 /** Rappel d'un coup jugé, sous l'échiquier : marque et coup. Toucher ouvre l'explication. */
 export const chip = (v, onclick, on) => { const c = CLASSES[v.kind]; return h("button.chip" + (on ? ".on" : ""), { onclick, "aria-label": `${san(v.san)}, ${c.label.toLowerCase()} : expliquer`, title: "Expliquer ce coup" }, h("span.mb", { html: badgeSvg(v.kind) }), h("b", san(v.san)), h("small", c.label.toLowerCase())); };
-/** Le professeur prend la parole : portrait, titre, contenu. */
-export const profCard = (title, ...body) => h("div.verdict.plain", h("span.pic", { html: avatar(PROF.id, 52) }), h("div.vt", h("h3", title), body));
 export function moveList(onPick) {
   const el = h("ol.moves", { tabindex: 0, "aria-label": "Coups de la partie" });
   let sig = "";

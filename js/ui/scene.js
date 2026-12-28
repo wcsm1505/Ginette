@@ -26,11 +26,11 @@ export function stage(root, { who, name, back, title, info, max = 125, side }) {
 /**
  * @param o who, name : personnage ; back : [libellé, fonction] ; title ; fen ; side : camp de l'élève ; last : dernier coup [de, vers] ;
  *   steps : coups de parseLine() ; intro : [textes] ; outro : [textes] ; guide : vrai pour montrer chaque coup par une flèche ;
- *   say(step, i) : texte d'un coup, sinon son commentaire ; done() : boutons de fin ; onDone(sansAide).
+ *   aside : contenu ajouté sous les commandes ; say(step, i) : texte d'un coup, sinon son commentaire ; done() : boutons de fin ; onDone(sansAide).
  */
 export function scene(root, o) {
   const st = stage(root, { ...o, info: "" }), { talk, board, nav, q } = st, foe = o.side === "w" ? "b" : "w", steps = o.steps, mineTotal = steps.filter((s) => s.color === o.side).length;
-  let at = 0, alive = true, token = 0, helped = false, hints = 0, pending = null, errors = 0;
+  if (!mineTotal) st.stat.hidden = true; let at = 0, alive = true, token = 0, helped = false, hints = 0, pending = null, errors = 0;
   board.onMove = played;
   const line = (s, i) => o.say?.(s, i) || s.comment || "", fenAt = (k) => (k ? steps[k - 1].fen : o.fen), turn = () => steps[at]?.color === o.side;
   const kind = (s) => ({ "!!": "brilliant", "!": "great", "?!": "inaccuracy", "?": "mistake", "??": "blunder" })[s.glyph] ?? "best";
@@ -42,7 +42,7 @@ export function scene(root, o) {
   /** Avance d'un cran : phrase suivante, réponse adverse, ou coup joué à la place de l'élève. */
   function forward() {
     if (talk.busy || talk.waiting) return talk.step(); if (pending) return pending();
-    if (at >= steps.length) return; if (!turn()) return reply(); if (!o.guide) helped = true; right(true);
+    if (at >= steps.length) return; if (!turn()) return reply(); if (!o.guide) helped = true; right(!o.guide);
   }
   function backOne() { token++; pending = null; hints = 0; if (!at) return; at--; while (at > 0 && steps[at].color !== o.side) at--; if (steps[at].color !== o.side) at = 0; board.clearBadges(); q.clear(); draw(); if (!at) return start(); const s = steps[at - 1]; talk.say(line(s, at - 1) || "À toi."); if (!turn()) wait(500).then(reply); }
   async function hint() {
@@ -78,8 +78,8 @@ export function scene(root, o) {
     if (!weak(v.kind) && v.loss <= 5) return talk.say(`${san(m.san)} est jouable. ${o.guide ? "Mais cette ligne suit un autre plan." : "Mais il y a plus fort ici, ou plus simple."} Cherche encore.`, { actions: again });
     talk.say(tell(v, { pov: o.side, speaker: foe }).pages, { actions: again, mood: v.kind === "blunder" ? "shout" : "" });
   }
-  function end() { board.arrows([]); board.set({ fen: fenAt(steps.length), lastMove: steps.length ? [steps.at(-1).from, steps.at(-1).to] : null }); sound("win"); st.stat.textContent = "terminé"; o.onDone?.(!helped && !errors); talk.say(o.outro, { actions: [...(o.done?.() ?? []), ["Recommencer", () => { helped = false; errors = 0; q.clear(); start(); }]] }); }
-  start();
+  function end() { board.arrows([]); board.set({ fen: fenAt(steps.length), lastMove: steps.length ? [steps.at(-1).from, steps.at(-1).to] : null }); sound("win"); st.stat.textContent = "terminé"; const clean = !helped && !errors; o.onDone?.(clean); talk.say(typeof o.outro === "function" ? o.outro(clean) : o.outro, { actions: [...(o.done?.(clean) ?? []), ["Recommencer", () => { helped = false; errors = 0; q.clear(); start(); }]] }); }
+  if (o.aside) st.aside.append(...[o.aside].flat().filter(Boolean)); start();
   const keys = (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "ArrowRight") forward(); if (e.key === "ArrowLeft") backOne(); }; addEventListener("keydown", keys);
   return { ...st, destroy() { alive = false; token++; removeEventListener("keydown", keys); st.destroy(); } };
 }

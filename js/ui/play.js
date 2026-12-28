@@ -19,7 +19,7 @@ import { voiced } from "../core/speech.js";
 import { LINES } from "../../data/lines.js";
 import { Chess } from "../../vendor/chess.js";
 import { talker, fold } from "./speak.js";
-import { suggested, lower1 } from "./today.js";
+import { suggested, lower1, of } from "./today.js";
 import { guideHead, options } from "./guide-view.js";
 import { strip, evalBar, qualityBar, underBoard, chip, moveList, iconBtn, ruler, eloOf, eloErr, versusText, pct1, sect, ol } from "./parts.js";
 import { MEASURED } from "../../data/measured.js";
@@ -42,8 +42,8 @@ export function playView(root, param) {
     const m = MEASURED[sel.id], e = expected(S.elo, eloOf(sel)), rep = repertoire(sel); talk.as(sel.id, sel.id + "-grand");
     swap(talk.el.querySelector(".fighter-name"), h("h2", sel.name), h("span.elo", eloOf(sel), eloErr(sel) ? h("small", "± " + eloErr(sel)) : null), h("span.band", band(eloOf(sel))));
     swap(more, h("div.seg", { role: "radiogroup", "aria-label": "Ta couleur" }, [["w", "Blancs"], ["r", "Hasard"], ["b", "Noirs"]].map(([k, l]) => h("button", { role: "radio", "aria-checked": String(color === k), onclick: () => { color = k; draw(); } }, l))),
-      h("div.cta", h("button.primary.big", { onclick: start }, "Jouer contre " + sel.name)),
-      fold("Fiche de " + sel.name, h("p", sel.bio), h("p", h("b", "Ce que tu travailles. "), sel.goal, " ", h("a", { href: "#" + sel.see }, "Voir la leçon"), "."),
+      h("div.cta", h("button.primary.big", { onclick: start }, "Jouer contre " + lower1(sel.name))),
+      fold("Fiche " + of(sel.name), h("p", sel.bio), h("p", h("b", "Ce que tu travailles. "), sel.goal, " ", h("a", { href: "#" + sel.see }, "Voir la leçon"), "."),
         h("dl.facts",
           m ? [h("div", h("dt", "Précision"), h("dd", pct1(m.acc))), m.blunderEvery ? h("div", h("dt", "Une gaffe tous les"), h("dd", plural(m.blunderEvery, "coup"))) : h("div", h("dt", "Gaffes"), h("dd", `0 en ${plural(m.moves, "coup")}`))] : null,
           h("div", h("dt", "Ton espérance de score"), h("dd", Math.round(e * 100) + " %")), h("div", h("dt", "Ton bilan"), h("dd", versusText(sel.id))),
