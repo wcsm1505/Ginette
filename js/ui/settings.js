@@ -7,9 +7,7 @@ import { LEVELS } from "../engine/stockfish.js";
 import { native, post } from "./native.js";
 
 export function applySettings() {
-  const t = S.settings.theme; document.documentElement.dataset.theme = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t;
-  document.querySelector('meta[name="theme-color"]').content = document.documentElement.dataset.theme === "dark" ? "#121212" : "#ffffff";
-  post({ theme: t }); setFrench(S.settings.french);
+  post({ theme: "dark" }); setFrench(S.settings.french);
 }
 export function settingsDialog(refresh) {
   const st = S.settings, apply = () => { save(); applySettings(); };
@@ -24,6 +22,5 @@ export function settingsDialog(refresh) {
     check("pause", "Pause après une gaffe", "Propose de reprendre le coup avant la réponse adverse."),
     check("evalBar", "Barre d'évaluation", "S'applique à la prochaine partie."),
     check("french", "Notation française", "C F T D R au lieu de N B R Q K."),
-    seg("Précision de l'analyse", "level", Object.entries(LEVELS).map(([k, l]) => [k, l.label])),
-    seg("Apparence", "theme", [["auto", "Auto"], ["light", "Claire"], ["dark", "Sombre"]])), { onclose: refresh });
+    seg("Précision de l'analyse", "level", Object.entries(LEVELS).map(([k, l]) => [k, l.label]))), { onclose: refresh });
 }

@@ -39,7 +39,7 @@ export const quality = (v) => (v.isBest || v.kind === "forced" ? 100 : Math.min(
 /** Barre horizontale de la largeur de l'échiquier, remplie selon la qualité du coup. */
 export function qualityBar() {
   const fill = h("i"), num = h("b"), what = h("span"), bar = h("div.qbar", { role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": "Qualité du coup" }, fill), el = h("div.quality", bar, h("div.qtext", what, num));
-  const put = (p, color, label, text) => { el.classList.remove("wait"); bar.style.setProperty("--q", p); bar.style.setProperty("--c", color ?? "var(--ink-2)"); bar.setAttribute("aria-valuenow", p); bar.setAttribute("aria-valuetext", text ? `${label}, ${text}` : "aucun coup"); swap(what, label ?? ""); swap(num, text ?? ""); };
+  const put = (p, color, label, text) => { el.classList.remove("wait"); bar.style.setProperty("--q", p); bar.style.setProperty("--c", color ?? "var(--dim)"); bar.setAttribute("aria-valuenow", p); bar.setAttribute("aria-valuetext", text ? `${label}, ${text}` : "aucun coup"); swap(what, label ?? ""); swap(num, text ?? ""); };
   const api = { el, clear() { put(0, null, "Qualité de ton coup"); }, wait() { put(0, null, "Je mesure ton coup"); el.classList.add("wait"); },
     set(v, label) { if (!v) return api.clear(); const p = quality(v); put(p, CLASSES[v.kind].color, label ?? `${san(v.san)}, ${CLASSES[v.kind].label.toLowerCase()}`, p + " %"); },
     raw(p, kind, label) { put(Math.round(p), CLASSES[kind].color, label, Math.round(p) + " %"); } };

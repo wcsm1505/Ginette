@@ -32,7 +32,7 @@ async function show() {
     console.error(e); if (n === seq) swap(main, h("section.panel", h("h2", "Cet écran n'a pas pu s'ouvrir"), h("p", "Recharge la page. Si le problème continue, vérifie la connexion : le premier chargement en a besoin."), h("button.primary", { onclick: () => location.reload() }, "Recharger")));
   }
 }
-applySettings(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applySettings);
+applySettings();
 if (native) document.documentElement.classList.add("native");
 onRoute(show); show();
 // Hors connexion : l'application est mise en cache à l'installation, puis les réseaux des personnages en arrière-plan.

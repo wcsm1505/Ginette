@@ -4,7 +4,7 @@ const KEY = "ginette.v1";
 const DEFAULTS = {
   elo: 800, eloGames: 0, eloLog: [], setup: false,
   puzzleElo: 800, puzzleCount: 0, puzzleOk: 0, puzzleSeen: [], themes: {},
-  settings: { sound: true, voices: true, haptics: true, live: true, opponentBadges: true, evalBar: true, pause: true, french: true, level: "normal", theme: "auto" },
+  settings: { sound: true, voices: true, haptics: true, live: true, opponentBadges: true, evalBar: true, pause: true, french: true, level: "normal" },
   games: [], mistakes: [], lines: {}, endgames: {}, classics: {}, seen: {}, versus: {}, current: null, days: {},
 };
 let state;
