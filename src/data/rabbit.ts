@@ -10,5 +10,5 @@ export const RABBIT = {
 export const HELLO = {
   first: ["Oh là là ! Tu arrives juste à temps. Je suis le Lapin blanc, et je suis ton guide.", "Touche une gravure : je t'explique ce qu'on y fait. Sinon, suis mon programme."],
   morning: "Bonjour ! Le matin, on calcule mieux.", day: "Te voilà ! Vite, ma montre avance.", evening: "Bonsoir ! Encore un peu de temps avant minuit.", night: "Si tard ? Une seule chose, alors, et au lit !",
-  done: "Programme terminé ! Je n'ai jamais été aussi à l'heure.", half: "Tu avances bien. Il reste ceci.", game: (n) => `Ta partie contre ${n} t'attend.`,
+  done: "Programme terminé ! Je n'ai jamais été aussi à l'heure.", half: "Tu avances bien. Il reste ceci.", game: (n: string) => `Ta partie contre ${n} t'attend.`,
 };

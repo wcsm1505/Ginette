@@ -1,5 +1,5 @@
 // Clé compacte d'une position : hachage 53 bits (cyrb53) des 4 premiers champs FEN, en base 36.
-export function posKey(fen) {
+export function posKey(fen: string): string {
   const str = fen.split(" ", 4).join(" ");
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
   for (let i = 0; i < str.length; i++) {

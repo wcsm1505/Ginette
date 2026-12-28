@@ -2,7 +2,9 @@
 // Les noms et les portraits viennent des gravures de John Tenniel (voir vendor/tenniel/SOURCE.md).
 // `id` ne change jamais : les parties enregistrées et la calibration s'y réfèrent. `goal` : ce qu'il faut travailler contre lui ; `see` : le chapitre lié.
 // Les Elo affichés viennent de data/calibration.js, mesuré par tools/calibrate.mjs.
-export const CHARACTERS = [
+import type { Character } from "../types.ts";
+
+export const CHARACTERS: Character[] = [
   { id: "moka", name: "Le Chaton", who: "Joue au hasard", noise: 1, greed: 0, bookRate: 0,
     bio: "Joue un coup légal au hasard, sans regarder la position.",
     goal: "Donner le mat sans faire pat. Relis d'abord le mat avec la dame et le mat avec la tour.", see: "finales-dame" },
@@ -70,7 +72,7 @@ export const CHARACTERS = [
     bio: "Stockfish 19, jusqu'à 400 000 positions calculées par coup. Le niveau maximal de l'application.",
     goal: "Observer comment une petite imprécision est punie. Analyse la partie après coup.", see: "tactique-zugzwang" },
 ];
-export const characterById = (id) => CHARACTERS.find((c) => c.id === id);
+export const characterById = (id: string): Character | undefined => CHARACTERS.find((c) => c.id === id);
 /** Le professeur de tactique. */
 export const PROF = { id: "prof", name: "La Reine rouge" };
 /** La Chenille présente les livres anciens. Elle ne joue pas de partie. */

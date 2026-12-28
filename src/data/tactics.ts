@@ -208,4 +208,4 @@ export const CHAPTERS = [
 ];
 /** Nom et définition par thème, pour les listes et les statistiques. */
 export const THEMES = Object.fromEntries(CHAPTERS.filter((c) => c.id !== "methode").map((c) => [c.id, [c.name.replace(/^(La|Le|Les) |^L'/, "").replace(/^./, (x) => x.toUpperCase()), c.def]]));
-export const chapterNo = (id) => CHAPTERS.findIndex((c) => c.id === id);
+export const chapterNo = (id: string): number => CHAPTERS.findIndex((c) => c.id === id);
