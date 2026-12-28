@@ -52,8 +52,8 @@ final class GinetteUITests: XCTestCase {
         XCTAssertTrue(element(" %").waitForExistence(timeout: 10), "la barre de qualité ne se remplit pas")
         photo("2-coup-theorique")
 
-        // Réponse du personnage : réseau Maia dans un worker. Un coup noté s'appelle « Coup théorique e5 ».
-        let reply = app.webViews.buttons.matching(NSPredicate(format: "label MATCHES '.*[a-h][1-8]'")).element(boundBy: 1)
+        // Réponse du personnage : réseau Maia dans un worker. La liste compte alors deux coups.
+        let reply = element("Coups de la partie : 2, dernier")
         XCTAssertTrue(reply.waitForExistence(timeout: 30), "le personnage ne répond pas")
         sleep(2)
 

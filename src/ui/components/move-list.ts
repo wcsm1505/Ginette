@@ -13,7 +13,7 @@ interface Row {
 }
 
 export class MoveList {
-  readonly el = h("ol.moves", { tabIndex: 0, "aria-label": "Coups de la partie" });
+  readonly el = h("ol.moves", { "aria-label": "Coups de la partie" });
   private readonly onPick: (ply: number) => void;
   private signature = "";
 
@@ -32,6 +32,8 @@ export class MoveList {
     const rows = [];
     for (let i = 0; i < moves.length; i += 2) rows.push(h("li", h("span.n", `${i / 2 + 1}.`), cell(i), cell(i + 1)));
     swap(this.el, rows);
+    // iOS présente la liste comme un seul élément : son nom donne le dernier coup.
+    this.el.setAttribute("aria-label", moves.length ? `Coups de la partie : ${moves.length}, dernier ${san(moves[moves.length - 1].san)}` : "Coups de la partie");
     this.reveal();
   }
   /** Fait défiler la liste, et elle seule, jusqu'au coup affiché. */
