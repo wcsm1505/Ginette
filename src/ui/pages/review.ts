@@ -134,11 +134,11 @@ class ReviewPage {
     const player = (color: Color): HTMLElement => h("th", portrait(sides[color].id), h("span", sides[color].name));
     swap(this.report,
       done ? null : h("div.progress", h("span", "Analyse"), this.progress), this.graph.el,
-      h("table.counts",
+      done ? h("table.counts",
         h("thead", h("tr", h("td", game.color ? titleOf(game) : ""), player(me), h("td"), player(them))),
         h("tbody",
           h("tr.accuracy", h("th", "Précision"), h("td", h("b", percent(accuracyOf(game, me)))), h("td"), h("td", h("b", percent(accuracyOf(game, them))))),
-          KINDS.map((kind) => h("tr", h("th", CLASSES[kind].plural), h("td", String(this.countOf(me, kind))), h("td", { html: badgeSvg(kind) }), h("td", String(this.countOf(them, kind))))))),
+          KINDS.map((kind) => h("tr", h("th", CLASSES[kind].plural), h("td", String(this.countOf(me, kind))), h("td", { html: badgeSvg(kind) }), h("td", String(this.countOf(them, kind))))))) : null,
       points.length && game.color ? h("section.sect", h("h2", "Tes coups décisifs"), h("ul.key-moves", points.map((i) => h("li", h("button", { onclick: () => this.goTo(i + 1) }, h("span.mark", { html: badgeSvg(this.kinds[i]!) }), h("b", moveLabel(i, this.track.moves[i].san)), h("small", CLASSES[this.kinds[i]!].label.toLowerCase())))))) : null,
       h("div.row", points.length && game.color ? h("button", { onclick: () => go("tactique", "erreurs") }, "Retravailler mes erreurs") : null,
         h("button", { onclick: () => void copy(game.pgn, "PGN", "PGN copié.") }, "Copier le PGN"), h("button", { onclick: () => download(`ginette-${game.id}.pgn`, game.pgn) }, "Enregistrer")));

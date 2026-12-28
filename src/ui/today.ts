@@ -15,7 +15,7 @@ import { CHAPTERS, type Chapter } from "../data/tactics.ts";
 import { EXAMPLES } from "../data/examples.ts";
 import { LESSONS, type Lesson, type LessonLine } from "../data/lessons.ts";
 import { ENDGAMES, type Endgame } from "../data/endgames.ts";
-import { CLASSICS, MAXIMS, type Classic } from "../data/classics.ts";
+import { BOOKS, CLASSICS, MAXIMS, type Classic } from "../data/classics.ts";
 import type { Mistake } from "../core/state.ts";
 import type { Character, Color, Move } from "../types.ts";
 
@@ -65,6 +65,16 @@ export function classicStart(c: Classic): { fen: string; last: Move | null } {
 }
 export const maximOfDay = (): [text: string, book: string] => MAXIMS[Math.floor(Date.now() / DAY) % MAXIMS.length];
 
+// ---------- Série ----------
+/** Jours de travail consécutifs, jusqu'à aujourd'hui ou hier. */
+export function streak(): number {
+  const date = new Date();
+  if (!S.days[dayKey(date)]) date.setDate(date.getDate() - 1);
+  let n = 0;
+  for (; S.days[dayKey(date)]; n++) date.setDate(date.getDate() - 1);
+  return n;
+}
+
 // ---------- Programme ----------
 export const suggested = (): Character => suggestedFor(S.elo);
 const START = new Chess().fen();
@@ -82,7 +92,7 @@ function revision(): Card {
   const c = nextClassic();
   return { title: c.name, sub: "un vieux livre", fen: classicStart(c).fen, side: c.side, done: !!day.classics, go: () => go("livres", c.id) };
 }
-function exercises(): Card {
+export function exercises(): Card {
   const done = S.days[dayKey()]?.puzzles ?? 0, chapter = nextChapter(), { fen, side } = exampleOf(chapter.id), learn = chapter.id === "methode";
   const tried = !!S.themes[chapter.id]?.[1];
   return {
@@ -98,10 +108,17 @@ function game(): Card {
     done: !current && !!S.days[dayKey()]?.games, go: () => go(current ? "partie" : "jouer"),
   };
 }
-export function positionOf(moves: string[]): string {
-  const chess = new Chess();
+export function positionOf(moves: string[], start?: string): string {
+  const chess = new Chess(start);
   for (const m of moves) chess.move(m);
   return chess.fen();
+}
+/** Leçon proposée à l'accueil : une ligne à réviser, sinon le vieux livre suivant. */
+export function nextLesson(): Card {
+  const [ref] = dueLines();
+  if (ref) return { title: ref.lesson.name, sub: `À réviser : ${lower(ref.line.name)}`, fen: endOfLine(ref.line), side: ref.side, go: () => go("ouvertures", "revision") };
+  const c = nextClassic();
+  return { title: c.name, sub: BOOKS[c.src[0]].author, fen: classicStart(c).fen, side: c.side, go: () => go("livres", c.id) };
 }
 /** Trois étapes, dans l'ordre conseillé. */
 export const plan = (): Card[] => [revision(), exercises(), game()];

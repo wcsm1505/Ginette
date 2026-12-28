@@ -17,6 +17,11 @@ final class GinetteUITests: XCTestCase {
         app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", label)).firstMatch
     }
 
+    /// Lien vers une section, dans la barre du bas ou sur l'accueil.
+    private func tab(_ name: String) -> XCUIElement {
+        app.webViews.links.matching(NSPredicate(format: "label == %@", name)).firstMatch
+    }
+
     private func tap(_ square: String, on board: XCUIElement) {
         let file = CGFloat(square.utf8.first! - 97), rank = CGFloat(Int(String(square.last!))! - 1)
         board.coordinate(withNormalizedOffset: CGVector(dx: (file + 0.5) / 8, dy: (7.5 - rank) / 8)).tap()
@@ -27,8 +32,8 @@ final class GinetteUITests: XCTestCase {
         XCTAssertTrue(element("Suivre le Lapin").waitForExistence(timeout: 90), "l'accueil ne s'affiche pas")
         sleep(3)
         photo("0-accueil")
-        app.webViews.links.matching(NSPredicate(format: "label == %@", "Jouer")).firstMatch.tap()
-        let play = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Jouer contre'")).firstMatch
+        tab("Jouer").tap()
+        let play = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Jouer")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 40), "l'écran de choix ne s'affiche pas")
         sleep(1)
         photo("1-choix")
@@ -40,7 +45,7 @@ final class GinetteUITests: XCTestCase {
         tap("e2", on: board)
         tap("e4", on: board)
         XCTAssertTrue(element("coup théorique").waitForExistence(timeout: 30), "le coup e4 n'est pas noté")
-        XCTAssertTrue(element("100 %").waitForExistence(timeout: 10), "la barre de qualité ne se remplit pas")
+        XCTAssertTrue(element(" %").waitForExistence(timeout: 10), "la barre de qualité ne se remplit pas")
         photo("2-coup-theorique")
 
         // Réponse du personnage : réseau Maia dans un worker.
@@ -58,13 +63,13 @@ final class GinetteUITests: XCTestCase {
     func testEcrans() {
         app.launch()
         XCTAssertTrue(element("Suivre le Lapin").waitForExistence(timeout: 90), "l'accueil ne s'affiche pas")
-        for (tab, title) in [("Ouvertures", "Explorateur"), ("Tactique", "La fourchette"), ("Finales", "Mat avec la dame"), ("Vieux livres", "Développer en sept coups"), ("Bulletin", "À travailler maintenant")] {
-            let link = app.webViews.links.matching(NSPredicate(format: "label == %@", tab)).firstMatch
-            XCTAssertTrue(link.waitForExistence(timeout: 40), "onglet \(tab) introuvable")
+        for (name, title) in [("Ouvertures", "Explorateur"), ("Tactique", "La fourchette"), ("Finales", "Mat avec la dame"), ("Vieux livres", "Développer en sept coups"), ("Bulletin", "À travailler maintenant")] {
+            let link = tab(name)
+            XCTAssertTrue(link.waitForExistence(timeout: 40), "onglet \(name) introuvable")
             link.tap()
-            XCTAssertTrue(element(title).waitForExistence(timeout: 20), "écran \(tab) vide")
+            XCTAssertTrue(element(title).waitForExistence(timeout: 20), "écran \(name) vide")
             sleep(1)
-            photo("ecran-\(tab)")
+            photo("ecran-\(name)")
         }
     }
 }

@@ -1,11 +1,11 @@
 // Exercices de tactique : série de dix problèmes, ou retour sur ses propres erreurs.
 import { Chess } from "chess.js";
 import { add, fold, h, plural, svg, swap, wait, type Action, type Child } from "../dom.ts";
-import { S, save } from "../store.ts";
+import { S, save, tally } from "../store.ts";
 import { go } from "../router.ts";
 import { ICON } from "../icons.ts";
 import { moveSound, sound } from "../sound.ts";
-import { choosePuzzle, formatMark, loadPuzzles, scorePuzzle, type Puzzle } from "../puzzles.ts";
+import { choosePuzzle, dailyPuzzle, dailySolved, formatMark, loadPuzzles, scorePuzzle, type Puzzle } from "../puzzles.ts";
 import { dueMistakes, SERIES } from "../today.ts";
 import { LessonTable } from "../components/lesson-table.ts";
 import { chapterLink, lower, tool } from "../components/common.ts";
@@ -26,6 +26,8 @@ import type { Color, Line, Move } from "../../types.ts";
 export interface TrainerOptions {
   chapter?: Chapter;
   mistakes?: boolean;
+  /** Problème du jour : une seule position. */
+  daily?: boolean;
 }
 /** Exercice en cours : la position où l'élève joue, et la suite attendue. */
 interface Exercise {
@@ -57,6 +59,7 @@ async function linesAfter(chess: Chess): Promise<Line[] | null> {
 class Trainer {
   private readonly chapter: Chapter | undefined;
   private readonly mistakes: boolean;
+  private readonly daily: boolean;
   private readonly lesson: LessonTable;
   private alive = true;
   /** Change à chaque action : une analyse attendue pour un ancien numéro est ignorée. */
@@ -70,11 +73,12 @@ class Trainer {
   private results: boolean[] = [];
   private readonly used: string[] = [];
 
-  constructor(root: HTMLElement, { chapter, mistakes = false }: TrainerOptions) {
+  constructor(root: HTMLElement, { chapter, mistakes = false, daily = false }: TrainerOptions) {
     this.chapter = chapter;
     this.mistakes = mistakes;
+    this.daily = daily;
     this.lesson = new LessonTable(root, {
-      teacher: PROF, max: 140, title: mistakes ? "Mes erreurs" : chapter?.name ?? "Contrôle mélangé",
+      teacher: PROF, max: 140, title: mistakes ? "Mes erreurs" : daily ? "Problème du jour" : chapter?.name ?? "Contrôle mélangé",
       back: { label: chapter ? `Chapitre ${chapterNo(chapter.id) + 1}` : "Tactique", go: () => go("tactique", chapter?.id) },
     });
     this.lesson.board.onMove = (m) => void this.played(m);
@@ -100,6 +104,7 @@ class Trainer {
 
   private drawProgress(): void {
     if (this.mistakes) return this.lesson.progress(plural(dueMistakes().length, "position"));
+    if (this.daily) return this.lesson.progress(new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long" }));
     const { results } = this;
     this.lesson.progress(`${Math.min(results.length + 1, SERIES)} / ${SERIES}`, Array.from({ length: SERIES }, (_, i) => ({ done: i < results.length, strong: !!results[i] })));
   }
@@ -122,7 +127,7 @@ class Trainer {
     const all = await loadPuzzles();
     if (!this.current(run)) return;
     if (!all) return this.say("Les exercices ne sont pas arrivés. Vérifie la connexion, puis réessaie.", [{ label: "Réessayer", primary: true, run: () => void this.next() }]);
-    const puzzle = choosePuzzle(all, { theme: this.chapter?.id, example: this.chapter?.ex, exclude: this.used });
+    const puzzle = this.daily ? dailyPuzzle(all) : choosePuzzle(all, { theme: this.chapter?.id, example: this.chapter?.ex, exclude: this.used });
     this.used.push(puzzle.id);
     this.chess = new Chess(puzzle.fen);
     board.flip(this.chess.turn() === "w" ? "b" : "w");
@@ -166,7 +171,11 @@ class Trainer {
   private fail(): void {
     if (this.failed) return;
     this.failed = true;
-    if (this.exercise?.puzzle) scorePuzzle(this.exercise.puzzle, false);
+    if (this.exercise?.puzzle) this.score(this.exercise.puzzle, false);
+  }
+  /** Le problème du jour refait après avoir été résolu ne compte plus. */
+  private score(puzzle: Puzzle, ok: boolean): void {
+    if (!this.daily || !dailySolved()) scorePuzzle(puzzle, ok);
   }
   /** Indices gradués : nature du coup (gratuit), pièce, coup complet. */
   private hint(): void {
@@ -276,10 +285,11 @@ class Trainer {
     const { puzzle, mistake } = this.exercise!;
     this.solved = true;
     if (!this.failed) {
-      if (puzzle) scorePuzzle(puzzle, true);
+      if (puzzle) this.score(puzzle, true);
       sound("great", 0.1);
     }
     if (mistake) this.schedule(mistake, !this.failed);
+    if (this.daily && !dailySolved()) tally("daily");
     void this.correct();
   }
 
@@ -301,7 +311,7 @@ class Trainer {
     this.say(ok ? `Bravo ! ${reason}` : [`La réponse : ${numbered([sans[0]], line[0].ply)}. ${reason}`, chapter ? `À retenir : ${lower(prose(chapter.retenir))}` : null]);
 
     const label = mistake ? "Position suivante" : this.results.length >= SERIES ? "Voir ma note" : "Exercice suivant";
-    this.lesson.tools(h("button.primary.big", { onclick: () => void this.next() }, label, svg(ICON.next)), mistake ? h("button", { onclick: () => go("analyse", mistake.gid) }, "Revoir la partie") : null);
+    this.lesson.tools(this.daily ? h("button.primary.big", { onclick: () => go("tactique", "melange") }, "Dix exercices", svg(ICON.next)) : h("button.primary.big", { onclick: () => void this.next() }, label, svg(ICON.next)), mistake ? h("button", { onclick: () => go("analyse", mistake.gid) }, "Revoir la partie") : null);
     const others = h("div"), extra = themes.filter((t) => t !== chapter?.id).map((t) => CHAPTERS.find((c) => c.id === t)?.name).filter((t): t is string => !!t);
     add(extras, fold("Correction coup par coup", correctionList(line, explain, show), others,
       chapter ? h("p.keep", h("b", "À retenir. "), prose(chapter.retenir), this.chapter ? null : [" ", chapterLink(chapter.id), "."]) : null,

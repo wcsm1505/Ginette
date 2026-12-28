@@ -41,8 +41,8 @@ targets:
           set -e
           DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/web"
           mkdir -p "$DEST"
-          for d in css js data vendor icons; do rsync -a --delete "$SRCROOT/../$d" "$DEST/"; done
-          cp "$SRCROOT/../index.html" "$DEST/"
+          test -f "$SRCROOT/../dist/index.html" || { echo "error: lancer d'abord « npm run build » à la racine du dépôt"; exit 1; }
+          rsync -a --delete --exclude sw.js "$SRCROOT/../dist/" "$DEST/"
   GinetteUITests:
     type: bundle.ui-testing
     platform: iOS

@@ -98,3 +98,12 @@ export function lineChart(points: { y: number; label: string }[], name: string, 
   el.addEventListener("pointerleave", () => { tip.hidden = true; moveCross(-9); });
   return el;
 }
+
+/** Courbe miniature, sans axe : la tendance seule. */
+export function sparkline(values: number[]): HTMLElement {
+  const WIDTH = 100, HEIGHT = 34, min = Math.min(...values), span = Math.max(...values) - min || 1, last = Math.max(1, values.length - 1);
+  const points = (values.length > 1 ? values : [values[0], values[0]]).map((v, i): [number, number] => [(i / last) * WIDTH, 4 + (1 - (v - min) / span) * (HEIGHT - 12)]);
+  const chart = node("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, preserveAspectRatio: "none" });
+  chart.append(node("path", { class: "area", d: `M0 ${HEIGHT}L${path(points)}L${WIDTH} ${HEIGHT}Z` }), node("path", { class: "serie", d: "M" + path(points) }));
+  return h("span.sparkline", { "aria-hidden": "true" }, chart);
+}

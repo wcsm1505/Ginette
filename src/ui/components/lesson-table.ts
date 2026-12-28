@@ -1,6 +1,7 @@
 // Gabarit des leçons et des exercices : un professeur parle à côté de l'échiquier.
 import { h, swap, type Child } from "../dom.ts";
 import { Talker } from "../talker.ts";
+import { PlayerBar } from "./player-bar.ts";
 import { Table, type Back } from "./table.ts";
 import type { Board } from "../board.ts";
 import type { QualityBar } from "./bars.ts";
@@ -26,7 +27,7 @@ export class LessonTable {
   private readonly dots = h("div.dots", { "aria-hidden": "true" });
 
   constructor(root: HTMLElement, { teacher, back, title, side = "w", max = 135 }: LessonTableOptions) {
-    this.table = new Table(root, { kind: "lesson", title, back, orientation: side, quality: true });
+    this.table = new Table(root, { kind: "lesson", title, back, orientation: side, quality: true, top: new PlayerBar(teacher), bottom: new PlayerBar({ id: "me", name: "Toi" }) });
     this.talker = new Talker(teacher.id, { max, name: teacher.name });
     this.table.body.append(this.dots, this.talker.el, this.extras);
   }

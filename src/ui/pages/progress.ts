@@ -1,13 +1,14 @@
 // Page « Bulletin » : notes par matière, travail conseillé, évolution de l'Elo et sauvegarde.
-import { add, copy, dialog, fmt, fold, h, plural, toast } from "../dom.ts";
-import { restore, S } from "../store.ts";
+import { add, copy, dialog, fmt, fold, h, plural, svg, toast } from "../dom.ts";
+import { dayKey, restore, S } from "../store.ts";
 import { go } from "../router.ts";
 import { guideHead } from "../guide.ts";
 import { accuracyOf, phaseStats, type Phase } from "../games.ts";
 import { formatMark, markOf } from "../puzzles.ts";
-import { dueMistakes } from "../today.ts";
-import { choices, lower, section, type Card } from "../components/common.ts";
-import { lineChart } from "../components/charts.ts";
+import { ICON, type IconName } from "../icons.ts";
+import { dueMistakes, streak } from "../today.ts";
+import { choices, lower, percent, section, type Card } from "../components/common.ts";
+import { lineChart, sparkline } from "../components/charts.ts";
 import { levelChooser } from "./setup.ts";
 import { band } from "../../core/elo.ts";
 import { isSave } from "../../core/state.ts";
@@ -43,6 +44,32 @@ export function subjects(): Subject[] {
     { name: "Finales", page: "finales", mark: won ? (20 * won) / ENDGAMES.length : null, basis: `${won} réussie${won > 1 ? "s" : ""} sur ${ENDGAMES.length}`, rule: `20 × finales réussies sans indice / ${ENDGAMES.length}.` },
   ];
 }
+
+// ---------- Cartes de niveau ----------
+const MONTH = 30 * 864e5, WORK_DAYS = 14;
+interface Stat { icon: IconName; label: string; value: string; page: string; series: number[]; delta?: number }
+/** Niveau et variation sur trente jours. */
+function levelStat(icon: IconName, label: string, page: string, level: number, log: [date: number, elo: number][]): Stat {
+  const recent = log.filter(([date]) => date > Date.now() - MONTH), series = [...recent.map(([, elo]) => elo), level];
+  return { icon, label, page, value: String(level), series, delta: level - series[0] };
+}
+function stats(): Stat[] {
+  const accuracies = S.games.slice(0, 20).flatMap((g) => (g.color ? [accuracyOf(g, g.color)] : [])).filter((a): a is number => a !== null).reverse();
+  const work = Array.from({ length: WORK_DAYS }, (_, i) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (WORK_DAYS - 1 - i));
+    return Object.values(S.days[dayKey(date)] ?? {}).reduce((a, b) => a + b, 0);
+  });
+  const average = mean(accuracies);
+  return [
+    levelStat("pawn", "Elo", "jouer", S.elo, S.eloLog), levelStat("target", "Tactique", "tactique", S.puzzleElo, S.puzzleLog),
+    { icon: "board", label: "Précision", page: "parties", value: percent(average), series: accuracies.length ? accuracies : [0] },
+    { icon: "flame", label: "Série", page: "accueil", value: plural(streak(), "jour"), series: work },
+  ];
+}
+const statCard = ({ icon, label, value, page, series, delta }: Stat): HTMLElement =>
+  h("a.stat", { href: "#" + page }, svg(ICON[icon]), h("span.stat-text", h("small", label), h("b", value)),
+    delta ? h("span.delta", { title: "Sur trente jours" }, `${delta > 0 ? "↑" : "↓"} ${Math.abs(delta)}`) : null, sparkline(series));
 
 interface PhaseRow { phase: Phase; perMove: number; moves: number; errors: number }
 /** Trois conseils au plus, du plus urgent au moins urgent. */
@@ -100,7 +127,7 @@ export function progressPage(root: HTMLElement): () => void {
   const list = subjects(), guide = guideHead("progres");
   const rows = Object.entries(phaseStats()).filter(([, s]) => s.moves >= MIN_MOVES).map(([phase, s]): PhaseRow => ({ phase: phase as Phase, perMove: s.loss / s.moves, moves: s.moves, errors: s.errors }));
   const curve = S.eloLog.slice(-60).map(([time, y]) => ({ y, label: new Date(time).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) }));
-  add(root, [guide.el,
+  add(root, [guide.el, h("section.stats", { "aria-label": "Niveaux" }, stats().map(statCard)),
     h("div.columns",
       section("Notes", markTable(list), h("p", "Elo estimé : ", h("b", String(S.elo)), ` (${band(S.elo).toLowerCase()}). Niveau tactique : `, h("b", String(S.puzzleElo)), ".")),
       section("À travailler maintenant", choices(advice(rows)))),

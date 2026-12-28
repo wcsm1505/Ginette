@@ -1,5 +1,5 @@
 // Problèmes tactiques : chargement, choix selon le niveau, notes par chapitre.
-import { S, save, tally } from "./store.ts";
+import { dayKey, S, save, tally } from "./store.ts";
 import { fmt } from "./dom.ts";
 import { asset } from "../asset.ts";
 import { update } from "../core/elo.ts";
@@ -38,11 +38,23 @@ export function choosePuzzle(all: Puzzle[], { theme, exclude, example }: { theme
   return near[Math.floor(Math.random() * near.length)];
 }
 
-const MAX_SEEN = 3000;
+/** Niveaux du problème du jour, le même pour tout le monde. */
+const DAILY_LEVELS = [900, 1300] as const;
+export function dailyPuzzle(all: Puzzle[], date = new Date()): Puzzle {
+  const pool = all.filter((p) => p.elo >= DAILY_LEVELS[0] && p.elo <= DAILY_LEVELS[1]);
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5;
+  // 7919 est premier : deux jours voisins donnent des problèmes éloignés dans le fichier.
+  return pool[(day * 7919) % pool.length];
+}
+export const dailySolved = (): boolean => !!S.days[dayKey()]?.daily;
+
+const MAX_SEEN = 3000, MAX_LOG = 300;
 /** Enregistre un essai : niveau tactique et note de chaque thème. */
 export function scorePuzzle(puzzle: Puzzle, ok: boolean): void {
   S.puzzleElo = update(S.puzzleElo, puzzle.elo, ok ? 1 : 0, S.puzzleCount);
   S.puzzleCount++;
+  S.puzzleLog.push([Date.now(), S.puzzleElo]);
+  if (S.puzzleLog.length > MAX_LOG) S.puzzleLog.shift();
   if (ok) S.puzzleOk++;
   S.puzzleSeen.push(puzzle.id);
   if (S.puzzleSeen.length > MAX_SEEN) S.puzzleSeen.splice(0, 500);

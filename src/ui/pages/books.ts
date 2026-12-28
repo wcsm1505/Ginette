@@ -14,16 +14,19 @@ import { BOOKS, CLASSICS, SHELVES, type Classic } from "../../data/classics.ts";
 
 export function booksPage(root: HTMLElement, id: string | null): () => void {
   const classic = CLASSICS.find((c) => c.id === id);
-  return classic ? lesson(root, classic) : index(root);
+  return classic ? lesson(root, classic) : index(root, id);
 }
 
-function index(root: HTMLElement): () => void {
+/** `shelf` : rayon à montrer en premier. */
+function index(root: HTMLElement, shelf: string | null): () => void {
   const next = nextClassic(), [maxim, author] = maximOfDay(), guide = guideHead("livres"), started = CLASSICS.some((c) => S.classics[c.id]);
   const card = (c: Classic): Card => ({ title: c.name, sub: BOOKS[c.src[0]].author, fen: classicStart(c).fen, side: c.side, done: !!S.classics[c.id], go: () => go("livres", c.id) });
+  const shelves = SHELVES.map(({ id, name }) => ({ id, el: section(name, cards(CLASSICS.filter((c) => c.part === id).map(card))) }));
   add(root, [guide.el,
     h("div.lead-row", cards([{ ...card(next), sub: started ? "Leçon suivante" : "Première leçon" }]), h("blockquote.maxim", h("p", `« ${maxim} »`), h("cite", `${BOOKS[author].author}, ${BOOKS[author].title}`))),
-    SHELVES.map((shelf) => section(shelf.name, cards(CLASSICS.filter((c) => c.part === shelf.id).map(card)))),
+    shelves.map(({ el }) => el),
     fold("Les livres", h("ul.ideas", Object.values(BOOKS).map((b) => h("li", h("b", `${b.author}, ${b.title}`), `, ${b.year}. ${b.note}`)), h("li", "Les positions et les coups viennent de ces ouvrages, tous dans le domaine public. Les explications sont rédigées pour Ginette, et chaque coup a été contrôlé avec Stockfish.")))]);
+  shelves.find(({ id }) => id === shelf)?.el.scrollIntoView();
   return guide.destroy;
 }
 

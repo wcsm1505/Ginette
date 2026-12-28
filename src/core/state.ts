@@ -60,7 +60,7 @@ export interface Choice {
   control: string;
 }
 
-export type Activity = "games" | "puzzles" | "lines" | "endgames" | "classics";
+export type Activity = "games" | "puzzles" | "lines" | "endgames" | "classics" | "daily";
 
 export interface State {
   version: 2;
@@ -73,6 +73,7 @@ export interface State {
   puzzleCount: number;
   puzzleOk: number;
   puzzleSeen: string[];
+  puzzleLog: [date: number, elo: number][];
   themes: Record<string, [ok: number, tried: number]>;
   settings: Settings;
   choice: Choice;
@@ -90,7 +91,7 @@ export interface State {
 export const freshState = (): State => ({
   version: 2,
   elo: 800, eloGames: 0, eloLog: [], setup: false,
-  puzzleElo: 800, puzzleCount: 0, puzzleOk: 0, puzzleSeen: [], themes: {},
+  puzzleElo: 800, puzzleCount: 0, puzzleOk: 0, puzzleSeen: [], puzzleLog: [], themes: {},
   settings: { sound: true, voices: true, haptics: true, opponentBadges: true, french: true, level: "normal", compactNav: false },
   choice: { opp: null, color: "w", mode: "guide", control: "libre" },
   games: [], mistakes: [], lines: {}, endgames: {}, classics: {}, seen: {}, versus: {}, current: null, days: {},

@@ -5,7 +5,7 @@
 .logo svg { width: 28px; height: 28px; }
 
 /* ---------- Menu latéral (ordinateur) ---------- */
-.side { display: none; }
+.sidebar { display: none; }
 
 /* ---------- Bandeau et barre d'icônes (téléphone) ---------- */
 .top {
@@ -90,6 +90,7 @@ main > * { min-width: 0; }
   .game .panel-head { display: none; }
   .game .board-side > .player:first-child .pic { display: none; }
   .wide { display: none; }
+  .lesson .player { display: none; }
   .setup { --chrome: 0px; }
   .setup .board-side { display: none; }
   .explorer { --chrome: 230px; }
@@ -117,7 +118,7 @@ main > * { min-width: 0; }
   .top, .tabs { display: none; }
   main { padding: 28px 36px 48px; gap: 30px; }
 
-  .side {
+  .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 20;
@@ -129,36 +130,37 @@ main > * { min-width: 0; }
     background: var(--nav);
     overflow-y: auto;
   }
-  .side .logo { padding: 0 16px 4px; }
+  .sidebar .logo { padding: 0 16px 4px; }
   .side-group { display: grid; }
   .side-group + .side-group { padding-top: 10px; border-top: 1px solid var(--line); }
-  .side-end { margin-top: auto; }
-  .side-group > * {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 12px;
-    width: 100%;
-    min-height: 46px;
-    padding: 0 18px;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    font-weight: 600;
-    font-size: 1.04rem;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .side-end > * { min-height: 40px; font-weight: 450; font-size: 0.98rem; }
-  .side-group svg { width: 24px; height: 24px; flex: none; }
-  .side-end svg { width: 21px; height: 21px; }
-  .side-group > :active { transform: none; }
-  .side-group > :hover { background: var(--panel); }
-  .side-group > [aria-current] { background: var(--page); }
-  .compact-nav .side span { display: none; }
-  .compact-nav .side .logo { justify-content: center; padding: 0 0 4px; }
-  .compact-nav .side-group > * { justify-content: center; padding: 0; }
-  .compact-nav .side-end > :last-child svg { transform: scaleX(-1); }
+  .side-item > a, .flyout a { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .side-item > a { padding: 0 16px; font-size: 1.06rem; }
+  .side-item svg { width: 24px; height: 24px; flex: none; }
+  .side-item:hover > a { background: var(--panel); }
+  .side-item > [aria-current] { background: var(--page); }
+
+  /* Sous-menu : posé contre le menu, à la hauteur de la section. */
+  .flyout { position: fixed; left: var(--nav-w); display: grid; min-width: 268px; padding: 8px; border-radius: 0 8px 8px 0; background: var(--nav); box-shadow: 8px 8px 24px #0006; visibility: hidden; opacity: 0; transition: opacity 0.12s; }
+  .side-item:not(.closed):is(:hover, :has(:focus-visible)) > .flyout { visibility: visible; opacity: 1; }
+  .flyout a { min-height: 40px; padding: 0 12px; border-radius: var(--radius); font-size: 1rem; }
+  .flyout a:hover { background: var(--panel); }
+  .flyout svg { width: 21px; height: 21px; }
+  .flyout .apart { position: relative; margin-top: 17px; }
+  .flyout .apart::before { content: ""; position: absolute; inset: -9px 4px auto; border-top: 1px solid var(--line); }
+
+  .side-end { display: grid; gap: 6px; margin-top: auto; }
+  .side-me { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; text-decoration: none; }
+  .side-me:hover { background: var(--panel); }
+  .side-me .pic { width: 28px; }
+  .side-me small { color: var(--ink-2); font-size: 0.94rem; }
+  .side-tools { display: flex; justify-content: space-between; padding: 0 10px; }
+  .side-tools button { width: 44px; min-height: 40px; padding: 0; background: none; box-shadow: none; }
+  .side-tools button:hover { background: var(--panel); }
+  .side-tools svg { width: 21px; height: 21px; }
+  .compact-nav .sidebar .logo span, .compact-nav .side-item > a span, .compact-nav .side-me > span:last-child { display: none; }
+  .compact-nav .sidebar .logo, .compact-nav .side-item > a, .compact-nav .side-me { justify-content: center; padding: 0; }
+  .compact-nav .side-tools { flex-direction: column; align-items: center; }
+  .compact-nav .side-tools > :last-child svg { transform: scaleX(-1); }
 
   /* Échiquier à gauche, aussi grand que possible ; panneau à droite. */
   .table {
@@ -175,13 +177,16 @@ main > * { min-width: 0; }
   }
   .table:has(.with-eval) { --bar: 28px; }
   .table.setup { --chrome: 140px; }
-  .table.game, .table.review { --chrome: 180px; }
+  .table.game, .table.review, .table.lesson { --chrome: 180px; }
   .table.explorer { --chrome: 32px; }
   .board-side { display: grid; align-content: center; gap: 8px; }
   .board-side > :not(.board-row) { margin-left: var(--bar); }
   .panel { display: flex; flex-direction: column; min-height: 0; border-radius: 8px; background: var(--panel); overflow: hidden; }
   .panel-head { display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 18px 4px 10px; background: var(--nav); }
   .panel-head h1:first-child { padding-left: 8px; }
+  /* Avancement de la leçon : au pied du panneau, juste au-dessus des boutons. */
+  .lesson .panel-body { display: flex; flex-direction: column; }
+  .lesson .panel-body > .dots { order: 9; position: sticky; bottom: -4px; margin-top: auto; }
   .panel-body { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 16px; padding: 18px; scrollbar-width: thin; scrollbar-color: var(--raised) transparent; }
   .panel-foot { display: grid; gap: 10px; padding: 14px 18px 18px; background: var(--nav); }
   .game .panel-body, .review .panel-body:has(.score-sheet) { display: flex; flex-direction: column; overflow: hidden; }

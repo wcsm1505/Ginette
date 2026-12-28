@@ -163,8 +163,6 @@ export function setupPage(root: HTMLElement): () => void {
 
   drawCharacter();
   showRoster();
-  tiles.get(character.id)?.scrollIntoView({ block: "nearest" });
-  table.body.scrollTop = 0;
   const foe = S.current && characterById(S.current.opp);
   talker.say(greeting("jouer", foe ? `Ta partie contre ${inline(foe.name)} n'est pas finie.` : S.setup ? `À ton niveau, je te conseille ${inline(advised.name)}.` : "Dis-moi d'abord ton niveau."));
   return () => { talker.stop(); table.destroy(); };

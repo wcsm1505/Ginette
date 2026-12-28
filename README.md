@@ -1,23 +1,27 @@
 # Ginette
 
-Application pour progresser aux échecs, sur iPhone et dans un navigateur. Les personnages d'*Alice* jouent, parlent dans des bulles et donnent les leçons sur l'échiquier : 22 adversaires placés sur une échelle Elo mesurée, coups notés en direct, ouvertures, tactique, finales et leçons tirées de livres anciens. Tout est calculé sur l'appareil.
+Site et application iPhone pour progresser aux échecs. Les personnages d'*Alice* jouent, parlent dans des bulles et donnent les leçons sur l'échiquier. Tout est calculé sur l'appareil : aucun compte, aucun serveur.
 
-![Accueil du Lapin blanc, gaffe expliquée par l'adversaire, leçon de la Chenille et exercice de tactique](docs/ecrans.png)
+![Accueil, partie guidée, bilan de partie, leçon de tactique et version téléphone](docs/ecrans.png)
 
 **Version web :** https://wcsm1505.github.io/Ginette/
 
 ## Ce qu'elle contient
 
-- **Accueil** : le Lapin blanc propose un programme du jour calculé sur tes résultats (erreurs à reprendre, chapitre le plus faible, ligne à réviser) et présente chaque menu.
-- **Bulles et voix** : l'adversaire commente la partie dans une bulle, avec un marmonnement synthétisé propre à chaque personnage (réglage pour le couper). Les détails s'ouvrent à la demande.
-- **Jouer** : 22 personnages, du coup aléatoire au moteur, avec les gravures de John Tenniel. Chacun a un niveau mesuré par tournoi et un point à travailler contre lui.
-- **Coups notés et expliqués** : brillant `!!` (bleu clair), très bon `!`, meilleur ★, bon ✓ (vert), théorique (livre), imprécision `?!`, erreur `?`, occasion manquée, gaffe `??` (rouge, clignotant). Pour un mauvais coup : pourquoi il perd, ce qu'il fallait jouer, la règle à retenir. Après une faute adverse, c'est à toi de trouver la réponse.
-- **Barre de qualité** sous l'échiquier : 100 % pour le meilleur coup, moins si le coup perd de l'espérance de gain.
-- **Vieux livres** : 37 leçons à jouer avec la Chenille, d'après Capablanca, Staunton, Greco, les parties de Morphy et d'Anderssen.
-- **Ouvertures** : 19 chapitres, 71 lignes. Chaque coup a son explication. Entraînement de mémoire avec répétition espacée, explorateur de 3 865 ouvertures nommées.
-- **Tactique** : 32 chapitres avec la Reine rouge, sur l'échiquier, puis contrôles de 10 exercices notés sur 20, tirés de 4 080 positions réelles. Quand un coup échoue, la réfutation est jouée sur l'échiquier et expliquée.
+- **Jouer** : 22 personnages, du coup aléatoire au moteur, avec les gravures de John Tenniel et un niveau mesuré par tournoi. Pendule (de 1 à 30 minutes, avec incrément), reprise de coup, indice, proposition de nulle, abandon. Trois façons de jouer :
+  - *Guidé* : chaque coup est noté, la partie s'arrête sur une gaffe pour l'expliquer ;
+  - *Amical* : chaque coup est noté, la partie continue ;
+  - *Défi* : aucune aide pendant la partie, analyse à la fin. L'Elo ne bouge que sans aide.
+- **Coups notés et expliqués** : brillant `!!`, très bon `!`, meilleur ★, bon ✓, théorique, imprécision `?!`, erreur `?`, occasion manquée, gaffe `??`. Pour un mauvais coup : pourquoi il perd, ce qu'il fallait jouer, la règle à retenir. Barre de qualité sous l'échiquier : 100 % pour le meilleur coup.
+- **Bilan de partie** : précision des deux joueurs, courbe d'évaluation, décompte des coups par catégorie, puis revue coup par coup avec les explications du personnage.
+- **Parties** : archive dans le navigateur au format PGN, export d'une partie ou de toutes, import de parties venues d'ailleurs.
+- **Accueil** : partie en un bouton, exercices, leçon suivante, erreurs à revoir, problème du jour et historique ; le Lapin blanc propose un programme.
+- **Tactique** : 32 chapitres, puis séries de 10 exercices notées sur 20, tirées de 4 080 positions réelles. Quand un coup échoue, la réfutation est jouée sur l'échiquier et expliquée.
+- **Ouvertures** : 19 chapitres, 71 lignes, chaque coup expliqué ; entraînement de mémoire avec répétition espacée ; explorateur de 3 865 ouvertures nommées.
 - **Finales** : 12 leçons avec démonstration commentée, puis exercice contre Stockfish.
-- **Bulletin** : notes sur 20 par matière, Elo, pertes par phase de jeu, reprise de tes erreurs, import de parties (PGN), sauvegarde.
+- **Vieux livres** : 37 leçons à jouer d'après Capablanca, Staunton, Greco, les parties de Morphy et d'Anderssen.
+- **Bulletin** : notes sur 20 par matière, courbe Elo, pertes par phase de jeu, reprise des erreurs.
+- **Bulles et voix** : les personnages parlent dans des bulles, avec un marmonnement synthétisé propre à chacun (réglable).
 
 ## Installer sur iPhone
 
@@ -33,7 +37,7 @@ Stockfish évalue la position avant et après le coup. L'évaluation est convert
 
 $$W = 50 + 50\left(\frac{2}{1+e^{-0{,}00368208\,cp}}-1\right)$$
 
-La perte est la différence de $W$ entre le meilleur coup et le coup joué. La barre de qualité vaut $Q = 103{,}1668\,e^{-0{,}04354\,\text{perte}} - 3{,}1669$ (en %). Seuils : excellent ≤ 2, bon ≤ 5, imprécision ≤ 10, erreur ≤ 20, gaffe au-delà. Règles complètes : [`js/core/classify.js`](js/core/classify.js).
+La perte est la différence de $W$ entre le meilleur coup et le coup joué. La barre de qualité vaut $Q = 103{,}1668\,e^{-0{,}04354\,\text{perte}} - 3{,}1669$ (en %). Seuils : excellent ≤ 2, bon ≤ 5, imprécision ≤ 10, erreur ≤ 20, gaffe au-delà. Règles complètes : [`src/core/classify.ts`](src/core/classify.ts).
 
 ## Comment les personnages jouent
 
@@ -45,26 +49,39 @@ La perte est la différence de $W$ entre le meilleur coup et le coup joué. La b
 
 ## Développer
 
-Aucune étape de construction : modules JavaScript natifs.
+Vite, TypeScript strict, [chess.js](https://github.com/jhlywa/chess.js) pour les règles, [Chessground](https://github.com/lichess-org/chessground) pour l'échiquier, Stockfish et Maia dans des Web Workers. Node 22.18 ou plus récent.
 
 ```sh
-python3 -m http.server 8000          # puis http://localhost:8000
-node --test "tests/*.test.mjs"       # tests
-node tools/build-examples.mjs        # si les exemples de tactique changent
-node tools/build-sw.mjs              # à relancer après toute modification
-node tools/verify-lessons.mjs 14     # contrôle des cours par Stockfish
-node tools/verify-endgames.mjs       # contrôle des finales
-node tools/verify-demos.mjs          # contrôle des démonstrations de finales
-node tools/calibrate.mjs play parties.ndjson 600 && node tools/calibrate.mjs fit parties.ndjson write
+npm ci
+npm run dev        # serveur de développement
+npm test           # tests (Vitest)
+npm run build      # contrôle des types, puis construction dans dist/
 ```
 
 | Dossier | Contenu |
 |---|---|
-| `js/core` | Règles de notation, explications, réseau Maia, choix des coups (sans interface, testé dans Node) |
-| `js/engine` | Stockfish et Maia dans des workers |
-| `js/ui` | Écrans, échiquier, effets, sons |
-| `data` | Cours, ouvertures, problèmes, finales, calibration |
-| `ios` | Application iPhone (Swift, XcodeGen) |
+| `src/core` | Règles de calcul : notation, évaluation, explications, pendule, PGN, archive, choix des coups (sans interface) |
+| `src/engine` | Stockfish et Maia dans des workers |
+| `src/data` | Cours, finales, vieux livres, répliques, calibration |
+| `src/ui` | Cadre du site, composants et pages |
+| `src/css` | Feuilles de style : bases, mise en page, composants, échiquier, pages |
+| `public` | Fichiers servis tels quels : moteurs, gravures, polices, problèmes, ouvertures |
+| `tests` | Tests du calcul, des données et des verdicts |
+| `tools` | Construction des données, contrôles par Stockfish, tournoi de calibration |
+| `ios` | Application iPhone (Swift, XcodeGen), qui embarque `dist/` |
+
+Chaque envoi sur `main` lance les tests, met le site en ligne ([`publier.yml`](.github/workflows/publier.yml)) et construit l'application iPhone.
+
+Contrôles longs, à lancer après un changement de contenu :
+
+```sh
+node tools/build-examples.mjs        # si les exemples de tactique changent
+node tools/verify-lessons.mjs 14     # cours d'ouvertures, par Stockfish
+node tools/verify-endgames.mjs       # positions de finales
+node tools/verify-demos.mjs          # démonstrations de finales
+node tools/verify-classics.mjs       # leçons des vieux livres
+node tools/calibrate.mjs play parties.ndjson 600 && node tools/calibrate.mjs fit parties.ndjson write
+```
 
 ## Sources et licences
 

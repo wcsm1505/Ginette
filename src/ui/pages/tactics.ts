@@ -18,6 +18,7 @@ import type { Color } from "../../types.ts";
 
 export function tacticsPage(root: HTMLElement, param: string | null): () => void {
   if (param === "erreurs") return openTrainer(root, { mistakes: true });
+  if (param === "jour") return openTrainer(root, { daily: true });
   if (param === "melange") return openTrainer(root, {});
   const [id, mode] = (param ?? "").split("-"), chapter = CHAPTERS.find((c) => c.id === id);
   if (!chapter) return programme(root);

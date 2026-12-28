@@ -1,5 +1,11 @@
 name: Publier le site
-on: { workflow_dispatch: {} }
+# Construit dist/ et le met en ligne sur GitHub Pages.
+# « pages build and deployment » est la publication automatique de GitHub, qui envoie les sources non construites tant que
+# Settings → Pages → Source n'est pas sur « GitHub Actions » : on republie juste après elle pour que dist/ ait le dernier mot.
+on:
+  push: { branches: [main] }
+  workflow_run: { workflows: ["pages build and deployment"], types: [completed], branches: [main] }
+  workflow_dispatch: {}
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: publier, cancel-in-progress: false }
 jobs:
@@ -9,7 +15,10 @@ jobs:
     environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir dist && cp -R css js data vendor icons index.html manifest.webmanifest sw.js dist/ && echo "${{ github.sha }}" > dist/version.txt
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
       - id: pages

@@ -22,17 +22,18 @@ function row(game: GameRecord): HTMLElement {
   const sides = sidesOf(game), { tags } = contentOf(game), result = tags.Result;
   const side = (color: Color): HTMLElement => h("span.side", portrait(sides[color].id), h("b", sides[color].name), sides[color].elo ? h("span.elo", `(${sides[color].elo})`) : null);
   const outcome = game.res === undefined ? "" : game.res === 1 ? "won" : game.res === 0 ? "lost" : "drawn", label = { won: "Victoire", lost: "Défaite", drawn: "Nulle", "": "" }[outcome];
-  const accuracy = (color: Color): HTMLElement => h("span", percent(accuracyOf(game, color)));
+  const control = controlLabel(tags.TimeControl), accuracy = (color: Color): HTMLElement => h("span", percent(accuracyOf(game, color)));
   return h("tr", { onclick: () => go("analyse", game.id) },
+    h("td.pace", svg(ICON[control ? "clock" : "infinite"]), h("small", control || "Libre")),
     h("td.players", side("w"), side("b")),
     h("td.outcome", h("span.scores", h("span", result === "1-0" ? "1" : result === "0-1" ? "0" : result === "*" ? "–" : "½"), h("span", result === "0-1" ? "1" : result === "1-0" ? "0" : result === "*" ? "–" : "½")), h("i", { className: outcome, title: label, "aria-label": label }, { won: "+", lost: "−", drawn: "=", "": "" }[outcome])),
     h("td.accuracy", accuracy("w"), accuracy("b")),
     h("td.count", String(Math.ceil(plies(game) / 2))),
-    h("td.when", h("span", day(game.date)), h("small", controlLabel(tags.TimeControl))),
-    h("td.open", h("a", { href: `#analyse-${game.id}`, "aria-label": "Bilan de la partie" }, svg(ICON.next))));
+    h("td.when", day(game.date)),
+    h("td.open", h("a.button", { href: `#analyse-${game.id}` }, "Revoir")));
 }
 export const gamesTable = (games: GameRecord[]): HTMLElement =>
-  h("table.games", h("thead", h("tr", h("th", "Joueurs"), h("th", "Résultat"), h("th", "Précision"), h("th", "Coups"), h("th", "Date"), h("th"))), h("tbody", games.map(row)));
+  h("table.games", h("thead", h("tr", h("th.pace"), h("th", "Joueurs"), h("th", "Résultat"), h("th", "Précision"), h("th.count", "Coups"), h("th.when", "Date"), h("th.open"))), h("tbody", games.map(row)));
 
 /** Import d'un ou plusieurs PGN, collés ou lus dans un fichier. */
 function importer(): HTMLElement {
