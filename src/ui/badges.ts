@@ -2,7 +2,7 @@
 import { CLASSES } from "../core/classify.ts";
 import type { Kind } from "../types.ts";
 
-const T = (s: string, size = 15): string => `<text x="12" y="17.300" text-anchor="middle" font-family="STIX Two Text,Times New Roman,serif" font-weight="700" font-size="${size}" fill="#fff" letter-spacing="-.5">${s}</text>`;
+const T = (s: string, size = 15): string => `<text x="12" y="17.300" text-anchor="middle" font-family="Golos Text,Segoe UI,sans-serif" font-weight="900" font-size="${size}" fill="#fff" letter-spacing="-.5">${s}</text>`;
 const P = (d: string, w = 2.8): string => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const GLYPH: Record<Kind, string> = {
   brilliant: T("!!", 16), great: T("!", 16.5), best: '<path d="M12 5l2.150 4.550 4.950.650-3.620 3.420.920 4.900L12 16.100l-4.400 2.420.920-4.900L4.900 10.200l4.950-.650z" fill="#fff"/>',

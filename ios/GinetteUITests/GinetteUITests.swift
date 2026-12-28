@@ -33,6 +33,10 @@ final class GinetteUITests: XCTestCase {
         sleep(3)
         photo("0-accueil")
         tab("Jouer").tap()
+        // Première ouverture : l'application demande d'abord le niveau du joueur.
+        let level = element("Je connais les bases")
+        XCTAssertTrue(level.waitForExistence(timeout: 40), "la question du niveau ne s'affiche pas")
+        level.tap()
         let play = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Jouer")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 40), "l'écran de choix ne s'affiche pas")
         sleep(1)
@@ -48,8 +52,8 @@ final class GinetteUITests: XCTestCase {
         XCTAssertTrue(element(" %").waitForExistence(timeout: 10), "la barre de qualité ne se remplit pas")
         photo("2-coup-theorique")
 
-        // Réponse du personnage : réseau Maia dans un worker.
-        let reply = app.webViews.buttons.matching(NSPredicate(format: "label MATCHES '^(…|[a-h][1-8]|C[a-h][1-8]).*'")).element(boundBy: 1)
+        // Réponse du personnage : réseau Maia dans un worker. Un coup noté s'appelle « Coup théorique e5 ».
+        let reply = app.webViews.buttons.matching(NSPredicate(format: "label MATCHES '.*[a-h][1-8]'")).element(boundBy: 1)
         XCTAssertTrue(reply.waitForExistence(timeout: 30), "le personnage ne répond pas")
         sleep(2)
 

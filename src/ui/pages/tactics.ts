@@ -62,7 +62,7 @@ function lesson(root: HTMLElement, chapter: Chapter): () => void {
     extras: [
       h("button.wide-button", { onclick: train }, "Passer aux exercices"),
       fold("Comment le reconnaître", bullets(chapter.voir.map(prose))), fold("Méthode", steps(chapter.methode.map(prose))), fold("Erreurs fréquentes", bullets(chapter.pieges.map(prose))),
-      next ? h("a.next-link", { href: `#tactique-${next.id}` }, `Chapitre ${index + 2} : ${lower(next.name)}`) : null,
+      next ? h("a.button", { href: `#tactique-${next.id}` }, `Chapitre ${index + 2} : ${lower(next.name)}`) : null,
     ],
   });
 }

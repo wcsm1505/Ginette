@@ -112,7 +112,7 @@ export function homePage(root: HTMLElement): () => void {
 
   const follow = (): void => { sound("start"); (left[0] ?? today[today.length - 1]).go(); };
   const history: Child = S.games.length
-    ? [gamesTable(S.games.slice(0, RECENT)), S.games.length > RECENT ? h("a", { href: "#parties" }, `Voir les ${S.games.length} parties`) : null]
+    ? [gamesTable(S.games.slice(0, RECENT)), S.games.length > RECENT ? h("a.button", { href: "#parties" }, `Voir les ${S.games.length} parties`) : null]
     : h("p.empty", "Tes parties s'affichent ici, avec leur bilan.");
   add(root, [h("h1.sr", "Accueil"),
     h("header.home-head", h("div.welcome", talker.el),

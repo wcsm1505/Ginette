@@ -8,7 +8,7 @@ cg-board { border-radius: 4px; background: repeating-conic-gradient(var(--sq-dar
 
 /* Coordonnées : chiffres en haut à gauche des cases, lettres en bas à droite. */
 .board { container-type: inline-size; }
-.cg-wrap coords { z-index: 3; font: 650 max(10px, 2.3cqw)/1 var(--font); opacity: 1; text-transform: none; }
+.cg-wrap coords { z-index: 3; font: 700 max(10px, 2.3cqw)/1 var(--font); opacity: 1; text-transform: none; }
 .cg-wrap coords.ranks { left: 0; right: auto; top: 0; width: 12.5%; text-align: left; }
 .cg-wrap coords.ranks coord { transform: none; padding: 0.35em 0 0 0.35em; }
 .cg-wrap coords.files { left: 0; bottom: 0; height: 1.25em; text-align: right; }

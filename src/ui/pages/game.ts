@@ -5,7 +5,7 @@ import { S, save, tally } from "../store.ts";
 import { go } from "../router.ts";
 import { ICON } from "../icons.ts";
 import { moveSound, sound } from "../sound.ts";
-import { portrait } from "../avatars.ts";
+import { badgeSvg } from "../badges.ts";
 import { Talker, type Mood } from "../talker.ts";
 import { addGame, newId, saveAnalysis } from "../games.ts";
 import { startGame } from "./setup.ts";
@@ -22,7 +22,7 @@ import { Clock, controlById } from "../../core/clock.ts";
 import { update } from "../../core/elo.ts";
 import { eloOf } from "../../core/levels.ts";
 import { inline } from "../../core/names.ts";
-import { san } from "../../core/notation.ts";
+import { moveLabel, san } from "../../core/notation.ts";
 import { acceptsDraw, boardOutcome, timeOutcome, type Outcome } from "../../core/outcome.ts";
 import { thinkTime } from "../../core/pacing.ts";
 import { voiced } from "../../core/speech.ts";
@@ -33,13 +33,21 @@ import { parseUci } from "../../core/uci.ts";
 import { LINES } from "../../data/lines.ts";
 import { chooseMove, cancelOpponent, warm } from "../../engine/opponent.ts";
 import { Track, whiteScore } from "../../engine/track.ts";
-import type { Character, Color, Move, Verdict } from "../../types.ts";
+import type { Character, Color, Kind, Move, Verdict } from "../../types.ts";
 
 /** Une partie plus courte, ou jouée avec de l'aide, ne change pas l'Elo. */
 const MIN_RATED_PLIES = 6;
 const MODE_NAME = { guide: "Partie guidée", amical: "Partie amicale", defi: "Défi" } as const;
 /** Temps maximal laissé à l'analyse avant que le personnage réponde, en ms. */
 const VERDICT_WAIT = 4000;
+
+/** Coups comptés dans la carte de fin, du plus remarquable au plus courant, au singulier et au pluriel. */
+const GOOD: Kind[] = ["brilliant", "great", "best", "excellent", "good", "book"], BAD: Kind[] = ["blunder", "miss", "mistake"];
+const COUNTED: Record<Kind, [one: string, many: string]> = {
+  brilliant: ["coup brillant", "coups brillants"], great: ["très bon coup", "très bons coups"], best: ["meilleur coup", "meilleurs coups"],
+  excellent: ["excellent coup", "excellents coups"], good: ["bon coup", "bons coups"], book: ["coup théorique", "coups théoriques"], forced: ["coup forcé", "coups forcés"],
+  inaccuracy: ["imprécision", "imprécisions"], mistake: ["erreur", "erreurs"], miss: ["occasion manquée", "occasions manquées"], blunder: ["gaffe", "gaffes"],
+};
 
 class GamePage {
   private readonly game: CurrentGame;
@@ -53,6 +61,9 @@ class GamePage {
   private readonly top: PlayerBar;
   private readonly bottom: PlayerBar;
   private readonly talker: Talker;
+  /** Bulle de la carte de fin de partie. */
+  private readonly closing: Talker;
+  private lastWords = "";
   private readonly moves = new MoveList((ply) => this.browse(ply));
   private readonly opening = h("p.opening");
   private readonly ticker: number;
@@ -81,6 +92,7 @@ class GamePage {
     this.top = new PlayerBar({ id: foe.id, name: foe.name, elo: eloOf(foe.id) });
     this.bottom = new PlayerBar({ id: "me", name: "Toi", elo: S.elo });
     this.talker = new Talker(foe.id, { max: 125 });
+    this.closing = new Talker(foe.id);
     this.table = new Table(root, {
       kind: "game", title: MODE_NAME[game.mode], back: { label: "Jouer", go: () => go("jouer") },
       top: this.top, bottom: this.bottom, evaluation: game.mode === "guide", quality: this.live,
@@ -102,6 +114,7 @@ class GamePage {
     removeEventListener("keydown", this.onKey);
     cancelOpponent();
     this.talker.stop();
+    this.closing.stop();
     this.table.destroy();
   }
 
@@ -457,7 +470,6 @@ class GamePage {
     this.draw();
     this.showLastBadge();
     setTimeout(() => sound(score === 1 ? "win" : score === 0 ? "lose" : "draw"), 650);
-    setTimeout(() => { if (this.alive) this.talker.say(this.banter.end(score)); }, 1300);
     swap(this.table.foot, this.endButtons(record));
     void this.showResult(record, outcome);
   }
@@ -482,28 +494,58 @@ class GamePage {
   }
   private endButtons(record: GameRecord): HTMLElement[] {
     return [
-      h("button.primary.big", { onclick: () => go("analyse", record.id) }, "Bilan de la partie"),
-      h("div.row.pair", h("button", { onclick: () => startGame(this.foe.id, this.them) }, "Revanche"), h("button", { onclick: () => go("jouer") }, "Nouvelle partie")),
+      h("button.primary.big", { onclick: () => go("analyse", record.id) }, svg(ICON.star), "Bilan"),
+      h("div.row.pair", h("button", { onclick: () => go("jouer") }, "Nouvelle partie"), h("button", { onclick: () => startGame(this.foe.id, this.them) }, "Revanche")),
     ];
   }
+  /** Carte posée sur l'échiquier : résultat, Elo, précision, coups comptés, puis le bilan. */
   private async showResult(record: GameRecord, { score, why }: Outcome): Promise<void> {
-    const { track, foe, me, them } = this, [before, after] = record.elo!, mine = h("b", "…"), theirs = h("b", "…");
-    const rated = !this.game.helped && track.ply >= MIN_RATED_PLIES, gain = after - before;
+    const { track, foe, me, game } = this, [before, after] = record.elo!, gain = after - before, accuracy = h("b", "…"), voice = this.closing;
+    const rated = !game.helped && track.ply >= MIN_RATED_PLIES, unrated = game.helped ? "inchangé, partie aidée" : "inchangé, partie courte";
+    const kinds = h("ul.result-kinds", { "aria-label": "Tes coups" }, [0, 1, 2].map(() => h("li", h("b", "…"))));
+    const close = (): void => { card.remove(); voice.stop(); this.talker.show(this.lastWords); };
     const card = h("div.result", { role: "dialog", "aria-label": "Résultat" },
-      h("button.icon", { onclick: () => card.remove(), "aria-label": "Fermer" }, svg(ICON.close)),
-      h("h2", score === 1 ? "Victoire" : score === 0 ? `${foe.name} gagne` : "Partie nulle"), h("p.sub", why),
-      h("div.result-sides", h("div", { className: score === 1 ? "winner" : "" }, portrait("me"), h("small", "Précision"), mine), h("div", { className: score === 0 ? "winner" : "" }, portrait(foe.id), h("small", "Précision"), theirs)),
-      h("p", rated ? ["Ton Elo : ", h("b", String(after)), ` (${gain < 0 ? "−" : "+"}${Math.abs(gain)})`] : this.game.helped ? "Partie avec aide : Elo inchangé." : "Partie trop courte : Elo inchangé."),
-      this.endButtons(record));
+      h("button.icon", { onclick: close, "aria-label": "Fermer" }, svg(ICON.close)),
+      h("header.result-head", h("h2", score === 1 ? svg(ICON.trophy) : null, score === 1 ? "Tu as gagné !" : score === 0 ? `${foe.name} a gagné` : "Partie nulle"), h("p", why)),
+      h("div.result-stats",
+        h("div", svg(ICON.chart), h("span", h("b", String(after), rated ? h("small", `${gain < 0 ? "−" : "+"}${Math.abs(gain)}`) : null), h("small", rated ? "Ton Elo" : `Elo ${unrated}`))),
+        h("div", svg(ICON.target), h("span", accuracy, h("small", "Précision")))),
+      voice.el, kinds, h("div.result-buttons", this.endButtons(record)));
+    this.talker.hush();
     await wait(700);
     if (!this.alive) return;
     this.table.board.el.closest(".board-row")?.append(card);
+    this.closingSays(this.banter.end(score));
     for (let i = 0; i < track.ply && this.alive; i++) await track.verdict(i);
     if (!this.alive) return;
-    mine.textContent = percent(track.accuracy(me));
-    theirs.textContent = percent(track.accuracy(them));
+    accuracy.textContent = percent(track.accuracy(me));
+    swap(kinds, this.highlights().map(([kind, n]) => h("li", { className: "v-" + kind }, h("b", h("span", { html: badgeSvg(kind) }), String(n)), n > 1 ? COUNTED[kind][1] : COUNTED[kind][0])));
+    kinds.hidden = !kinds.childElementCount;
     this.draw();
     saveAnalysis(record, track);
+    await voice.spoken(4000);
+    await wait(1200);
+    if (this.alive) this.closingSays(this.turningPoint(record, score));
+  }
+  /** Le personnage parle dans la carte, ou dans le panneau si elle est fermée. */
+  private closingSays(text: string): void {
+    this.lastWords = text;
+    (this.closing.el.isConnected ? this.closing : this.talker).say(text);
+  }
+  /** Trois sortes de coups au plus : les meilleures du joueur, puis sa pire faute. */
+  private highlights(): [Kind, number][] {
+    const { track, me } = this, count = (kind: Kind): [Kind, number] => [kind, track.verdicts.filter((v) => v?.color === me && v.kind === kind).length];
+    const played = ([, n]: [Kind, number]): boolean => n > 0, fault = BAD.map(count).find(played);
+    return [...GOOD.map(count).filter(played).slice(0, fault ? 2 : 3), ...(fault ? [fault] : [])];
+  }
+  /** Le coup qui a le plus coûté : celui du personnage s'il a perdu, sinon celui du joueur. */
+  private turningPoint({ l: losses = [] }: GameRecord, score: number): string {
+    const { track, me, them } = this;
+    const worst = (color: Color): number | undefined =>
+      track.verdicts.flatMap((v, i) => (v?.color === color && isError(v.kind) ? [i] : [])).sort((a, b) => (losses[b] ?? 0) - (losses[a] ?? 0))[0];
+    const mine = worst(me), theirs = score === 1 ? worst(them) : undefined, name = (i: number): string => moveLabel(i, track.moves[i].san);
+    if (theirs !== undefined) return `Mon erreur la plus chère : ${name(theirs)}. Regarde-la dans le bilan.`;
+    return mine === undefined ? "Aucune erreur de ta part. Le bilan reprend chaque coup." : `Ton erreur la plus chère : ${name(mine)}. Le bilan te montre le bon coup.`;
   }
 }
 

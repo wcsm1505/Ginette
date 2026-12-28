@@ -137,7 +137,7 @@ export function progressPage(root: HTMLElement): () => void {
       h("ul.ideas", list.map((s) => h("li", h("b", s.name + " : "), s.rule, " ", s.basis, ".")),
         h("li", h("b", "Moyenne : "), "moyenne simple des matières déjà évaluées."),
         h("li", h("b", "Elo : "), "il varie après chaque partie de K × (résultat − score attendu). Le niveau tactique suit la même règle, chaque exercice jouant le rôle d'un adversaire.")),
-      h("p", h("a", { href: "#methode" }, "Méthode et sources"))),
+      h("div.row", h("a.button", { href: "#methode" }, "Méthode et sources"))),
     fold("Sauvegarde et réglage de l'Elo", h("p", "Tes données restent sur cet appareil. Copie-les pour les transférer sur un autre."),
       h("div.row", h("button", { onclick: () => void copy(JSON.stringify(S), "Sauvegarde", "Sauvegarde copiée.") }, "Copier la sauvegarde"), h("button", { onclick: openRestore }, "Restaurer"), h("button", { onclick: changeLevel }, "Modifier mon Elo")))]);
   return guide.destroy;
