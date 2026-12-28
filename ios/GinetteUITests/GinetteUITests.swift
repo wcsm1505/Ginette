@@ -24,6 +24,10 @@ final class GinetteUITests: XCTestCase {
 
     func testPartieContreUnPersonnage() {
         app.launch()
+        XCTAssertTrue(element("Suivre le Lapin").waitForExistence(timeout: 40), "l'accueil ne s'affiche pas")
+        sleep(3)
+        photo("0-accueil")
+        app.webViews.links.matching(NSPredicate(format: "label == %@", "Jouer")).firstMatch.tap()
         let play = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Jouer contre'")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 40), "l'écran de choix ne s'affiche pas")
         sleep(1)
@@ -36,6 +40,7 @@ final class GinetteUITests: XCTestCase {
         tap("e2", on: board)
         tap("e4", on: board)
         XCTAssertTrue(element("coup théorique").waitForExistence(timeout: 30), "le coup e4 n'est pas noté")
+        XCTAssertTrue(element("100 %").waitForExistence(timeout: 10), "la barre de qualité ne se remplit pas")
         photo("2-coup-theorique")
 
         // Réponse du personnage : réseau Maia dans un worker.
@@ -52,7 +57,7 @@ final class GinetteUITests: XCTestCase {
 
     func testEcrans() {
         app.launch()
-        for (tab, title) in [("Ouvertures", "Ouvrir l'explorateur"), ("Tactique", "La fourchette"), ("Finales", "Mat avec la dame"), ("Bulletin", "À travailler maintenant")] {
+        for (tab, title) in [("Ouvertures", "Explorateur"), ("Tactique", "La fourchette"), ("Finales", "Mat avec la dame"), ("Vieux livres", "Développer en sept coups"), ("Bulletin", "À travailler maintenant")] {
             let link = app.webViews.links.matching(NSPredicate(format: "label == %@", tab)).firstMatch
             XCTAssertTrue(link.waitForExistence(timeout: 40), "onglet \(tab) introuvable")
             link.tap()

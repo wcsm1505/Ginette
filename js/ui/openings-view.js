@@ -60,9 +60,9 @@ function course(root, L) {
 function line(root, L, i, mode, session = false) {
   const v = L.lines[i], side = v.side ?? L.side, steps = parseLine(v.pgn), learn = mode === "learn", home = [L.name, () => go("ouvertures", L.id)], next = L.lines.findIndex((_, n) => n > i && !S.lines[key(L, n)]);
   const left = () => dueLines().filter((d) => !(d.L === L && d.i === i)).length, again = ["Rejouer de mémoire", () => go("ouvertures", `${L.id}-${i}-drill`), ".primary"];
-  return scene(root, { who: TEACHER.id, name: TEACHER.name, back: home, title: v.name, fen: START, side, steps, guide: learn,
+  return scene(root, { who: TEACHER.id, name: TEACHER.name, back: home, title: v.name, fen: START, side, steps, guide: learn, other: "Mais cette ligne étudie un autre plan.",
     intro: learn ? [`Tu as les ${side === "w" ? "Blancs" : "Noirs"}. Suis les flèches, je t'explique chaque coup.`] : ["De mémoire, cette fois. Sans flèches."],
-    say: (s) => (learn ? noted(noteOf(s), s.color === side ? "tu" : "je") : s.color === side || !s.glyph.includes("?") ? "" : `${san(s.san)}. Punis-moi.`),
+    say: (s) => (learn ? noted(noteOf(s), s.color === side ? "tu" : "je", s.color) : s.color === side || !s.glyph.includes("?") ? "" : `${san(s.san)}. Punis-moi.`),
     onDone: learn ? undefined : (clean) => { const k = key(L, i); S.lines[k] = review(S.lines[k], clean); if (!clean && !S.lines[k].box) S.lines[k].box = 0; save(); tally("lines"); },
     outro: (clean) => (learn ? ["Fin de la ligne. Rejoue-la de mémoire : c'est ce qui la fixe."] : clean ? [`Ligne sue sans faute ! On la revoit dans ${plural(intervalDays(S.lines[key(L, i)]), "jour")}.`] : ["Tu y es presque. Recommence tout de suite, pendant qu'elle est fraîche."]),
     done: (clean) => (learn ? [again] : !clean ? [] : session && left() ? [[`Suivante (${left()})`, () => go("ouvertures", "revision"), ".primary"]] : next > 0 ? [["Ligne suivante", () => go("ouvertures", `${L.id}-${next}-learn`), ".primary"]] : [["Retour", home[1], ".primary"]]),

@@ -26,7 +26,7 @@ export function livresView(root, id) {
 }
 function lesson(root, c) {
   const { fen, last } = opening(c), steps = parseLine(c.pgn, fen).map((s) => ({ ...s, comment: prose(s.comment) })), k = CLASSICS.indexOf(c), next = CLASSICS[k + 1];
-  return scene(root, { who: CATERPILLAR.id, name: CATERPILLAR.name, back: ["Livres", () => go("livres")], title: c.name, fen, last, side: c.side, steps, intro: c.intro.map(prose), outro: [`À retenir : ${prose(c.keep).replace(/^\p{Lu}(?=\p{Ll})/u, (x) => x.toLowerCase())}`],
+  return scene(root, { who: CATERPILLAR.id, name: CATERPILLAR.name, back: ["Livres", () => go("livres")], title: c.name, fen, last, side: c.side, steps, loss: c.loss ?? {}, intro: c.intro.map(prose), outro: [`À retenir : ${prose(c.keep).replace(/^\p{Lu}(?=\p{Ll})/u, (x) => x.toLowerCase())}`],
     say: (s) => s.comment || (s.color === c.side ? spoken(purpose(s.before, s.san, { pov: c.side }).slice(0, 1), s, c.side) : ""),
     onDone: (clean) => { const e = (S.classics[c.id] ??= [0, 0]); e[0]++; if (clean) e[1]++; save(); tally("classics"); },
     done: () => (next ? [[next.name, () => go("livres", next.id), ".primary"]] : [["Tous les livres", () => go("livres"), ".primary"]]), aside: h("p.source", source(c)) }).destroy;

@@ -109,3 +109,21 @@ test("rubriques d'un coup jugé : une faute adverse à punir ne donne pas la sol
   const v = judge({ fenBefore: fen, san: "Qg5", before: [{ uci: "b8c6", score: { cp: -20 }, pv: ["b8c6"] }, { uci: "g8f6", score: { cp: -25 }, pv: ["g8f6"] }], after: [{ uci: "f3g5", score: { cp: 850 }, pv: ["f3g5"] }], inBook: false, opening: null, prevMove: null, prevLoss: 0 });
   assert.equal(v.kind, "blunder"); assert.doesNotMatch(JSON.stringify(coach(v, { pov: "w", quiz: true })), /Cxg5/); assert.match(JSON.stringify(coach(v, { pov: "w" })), /Cxg5/); assert.equal(coach(v, { pov: "b" }).at(-1).label, "À retenir");
 });
+
+test("paroles : changement de personne, possessifs et découpage en bulles", async () => {
+  const { voiced, noted, pages } = await import("../js/core/speech.js"), je = { speaker: "b", actor: "je" }, tu = { speaker: "b", actor: "tu" };
+  assert.equal(voiced("Les Noirs répondent Re7 : ils mettent le roi hors d'échec.", je), "Je réponds Re7 : je mets le roi hors d'échec.");
+  assert.equal(voiced("Attaque la dame d8 et le cavalier c6.", tu), "Tu attaques ma dame d8 et mon cavalier c6.");
+  assert.equal(voiced("Prend ton fou e1.", je), "Je prends ton fou e1.");
+  assert.equal(noted("Développe le cavalier et contrôle e4.", "tu", "w"), "Tu développes le cavalier et contrôles e4.");
+  assert.equal(noted("Les Noirs occupent le centre et contrôlent d4.", "je", "b"), "J'occupe le centre et contrôle d4.");
+  assert.equal(noted("Les Noirs occupent le centre.", "je", "w"), "Les Noirs occupent le centre.");
+  const t = "Une phrase courte. ".repeat(12).trim(), p = pages(t, 60); assert.ok(p.length > 3 && p.every((x) => x.length <= 60)); assert.equal(p.join(" "), t);
+});
+test("voix : une syllabe par voyelle, la dernière d'une question monte", async () => {
+  const { syllables, VOICES } = await import("../js/core/voices.js"), a = syllables("Tu joues ?", VOICES.tom); assert.ok(a.length >= 2 && a.every((s) => s.p > 0.4 && s.p < 2));
+  assert.deepEqual(a, syllables("Tu joues ?", VOICES.tom));
+});
+test("barre de qualité : 100 pour le meilleur coup, décroissante avec la perte", async () => {
+  const acc = [0, 2, 5, 10, 20, 40, 80].map(moveAccuracy); assert.ok(acc[0] > 99.9); for (let i = 1; i < acc.length; i++) assert.ok(acc[i] < acc[i - 1]); assert.ok(acc.at(-1) < 1);
+});

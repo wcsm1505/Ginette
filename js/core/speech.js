@@ -4,7 +4,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // Verbe à la 3e personne du pluriel -> [je, tu].
 const PLURAL = {
   ont: ["ai", "as"], répondent: ["réponds", "réponds"], jouent: ["joue", "joues"], gagnent: ["gagne", "gagnes"], prennent: ["prends", "prends"], échangent: ["échange", "échanges"], rendent: ["rends", "rends"], reprennent: ["reprends", "reprends"],
-  menacent: ["menace", "menaces"], doivent: ["dois", "dois"], peuvent: ["peux", "peux"], perdent: ["perds", "perds"], donnent: ["donne", "donnes"], sont: ["suis", "es"], choisissent: ["choisis", "choisis"], laissent: ["laisse", "laisses"], mettent: ["mets", "mets"], parent: ["pare", "pares"], bloquent: ["bloque", "bloques"], attaquent: ["attaque", "attaques"],
+  défendent: ["défends", "défends"], interposent: ["interpose", "interposes"], sauvent: ["sauve", "sauves"], menacent: ["menace", "menaces"], doivent: ["dois", "dois"], peuvent: ["peux", "peux"], perdent: ["perds", "perds"], donnent: ["donne", "donnes"], sont: ["suis", "es"], choisissent: ["choisis", "choisis"], laissent: ["laisse", "laisses"], mettent: ["mets", "mets"], parent: ["pare", "pares"], bloquent: ["bloque", "bloques"], attaquent: ["attaque", "attaques"],
 };
 // Premier verbe d'une phrase sans sujet (« Contrôle e4 ») -> [je, tu, il].
 const LEAD = {
@@ -27,6 +27,7 @@ function one(t, { speaker = null, actor = "tu" } = {}) {
     if (actor === "tu") t = t.replace(/ et contrôle /, " et contrôles ");
   }
   if (!speaker) return t;
+  const his = actor === "tu" ? ["Mon", "mes"] : ["Ton", "tes"]; t = t.replace(/^Fuite : le roi est en (..)\./, `${his[0]} roi, en $1, n'a aucune case.`).replace("ses propres pièces", his[1] + " propres pièces");
   const mine = speaker === "w" ? "Blancs" : "Noirs", yours = speaker === "w" ? "Noirs" : "Blancs", adj = speaker === "w" ? "blanc" : "noir";
   t = t.replace(NEUTRAL, (x) => x.replace("roi", "r\u0001i"));
   // Pièces du personnage : teach.js les nomme « le », « la », et celles de l'élève « ton », « ta ».
@@ -43,6 +44,7 @@ function one(t, { speaker = null, actor = "tu" } = {}) {
     const neg = /^ (?:ne |n')/.test(rest); rest = rest.replace(/ n'ont (?=que?|qu'|aucun|pas)/g, " n'" + PLURAL.ont[n] + " ").replace(/^ ne sont /, " ne " + PLURAL.sont[n] + " "); hit = neg;
     rest = rest.replace(re(`${W}(${Object.keys(PLURAL).join("|")})${E}`), (v) => { hit = true; return PLURAL[v][n]; }).replace(/ leur seul/g, first ? " mon seul" : " ton seul");
     if (!hit) { out += parts[i] + parts[i + 1]; continue; }
+    rest = rest.replace(/ : ils (\p{L}+)/gu, (_, v) => " : " + (first ? je(v) : "tu " + v));
     const body = rest.replace(/^ /, ""), subj = first ? (neg ? "je " + body : je(body)) : "tu " + body, start = /^L/.test(parts[i]);
     out += (/[(\p{L}]$/u.test(out) ? " " : "") + (start ? cap(subj) : subj);
   }
@@ -52,11 +54,13 @@ function one(t, { speaker = null, actor = "tu" } = {}) {
 const NOTE = new Set("développe attaque protège prépare échange reprend contrôle occupe prend ouvre empêche récupère menace défend gagne vise cloue soutient chasse supprime évite libère laisse accepte force donne offre garde pare sort met frappe propose bloque consolide tient limite retire surveille freine provoque ferme attire renouvelle néglige affaiblit crée rend avance transpose quitte fixe anticipe tente oppose rompt répond exploite neutralise tend copie perd demande verrouille commence oblige centralise achève complète relie active répète conserve place renforce sacrifie abandonne déplace ramène recule".split(" "));
 const IRR = { reprend: "reprends", prend: "prends", défend: "défends", rend: "rends", répond: "réponds", tend: "tends", perd: "perds", met: "mets", sort: "sors", tient: "tiens", soutient: "soutiens", rompt: "romps", affaiblit: "affaiblis" };
 const person = (v, tu) => IRR[v] ?? (tu ? v + "s" : v);
-/** Note écrite sans sujet, dite par un personnage : « Développe… » devient « Tu développes… » ou « Je développe… ». */
-export function noted(t, actor) {
-  const m = /^(\p{Lu}\p{Ll}+)(?= )/u.exec(t), v = m?.[1].toLowerCase(); if (!v || !NOTE.has(v)) return t;
-  const tu = actor === "tu", stop = t.search(/ (?:qui|que|où|dont|pour|afin|sans|comme) | : | ; |[.!?](?: |$)/), end = stop < 0 ? t.length : stop, head = t.slice(v.length, end);
-  return cap(tu ? "tu " + person(v, true) : je(person(v, false))) + head.replace(/(, | et | puis )(\p{Ll}+)(?= )/gu, (x, sep, w) => (NOTE.has(w) ? sep + person(w, tu) : x)) + t.slice(end);
+/** Note écrite sans sujet, dite par un personnage : « Développe… » devient « Tu développes… » ou « Je développe… ». `side` : camp qui joue le coup. */
+export const noted = (t, actor, side) => t.split(SENT).map((s, i) => note(s, actor, side, i)).join(" ");
+function note(t, actor, side, i) {
+  const camp = side && /^Les (Blancs|Noirs) (\p{Ll}+)ent(?= )/u.exec(t), own = camp && (camp[1] === "Blancs") === (side === "w") && NOTE.has(camp[2] + "e"), m = /^(\p{Lu}\p{Ll}+)(?= )/u.exec(t), v = own ? camp[2] + "e" : m?.[1].toLowerCase();
+  if (!v || (!own && (!NOTE.has(v) || /^\p{Lu}\p{Ll}+ (?:de|du|des) /u.test(t) || (i && /^(?:Offre|Garde|Force|Commence|Centre|Place)$/.test(m[1]))))) return t;
+  const tu = actor === "tu", from = own ? camp[0].length : v.length, stop = t.search(/ (?:qui|que|où|dont|pour|afin|sans|comme) | : |[.!?](?: |$)/), end = stop < 0 ? t.length : stop, one = (w) => (own ? w.replace(/ent$/, "e") : w);
+  return cap(tu ? "tu " + person(v, true) : je(person(v, false))) + t.slice(from, end).replace(/(, | et | puis | ; )(\p{Ll}+)(?= )/gu, (x, sep, w) => (NOTE.has(one(w)) ? sep + person(one(w), tu) : x)) + t.slice(end);
 }
 /** Phrases qui n'ont pas leur place dans une bulle : statistiques et variantes écrites, montrées ailleurs. */
 export const written = (t) => /^(Espérance de gain|Suite) :/.test(t);
@@ -65,7 +69,9 @@ const SENT = /(?<=[.!?…»])(?<!(?:^|[\s(])\d{1,3}\.)(?<!\d…)\s+(?=[A-ZÀÉÈ
 /** Découpe un texte en bulles d'environ `max` caractères, sans couper une phrase. */
 export function pages(text, max = 135) {
   const out = []; let cur = "";
-  for (const s of text.split("|").flatMap((x) => [null, ...x.trim().split(SENT)])) {
+  // Une énumération trop longue se coupe aux points-virgules.
+  const cut = (s) => (s.length > max && s.includes(" ; ") ? s.split(" ; ").map((x, i, a) => cap(x) + (i < a.length - 1 ? "." : "")) : [s]);
+  for (const s of text.split("|").flatMap((x) => [null, ...x.trim().split(SENT).flatMap(cut)])) {
     if (s === null) { if (cur) out.push(cur); cur = ""; continue; }
     if (cur && cur.length + s.length + 1 > max) { out.push(cur); cur = s; } else cur = cur ? cur + " " + s : s;
   }

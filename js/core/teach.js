@@ -286,28 +286,28 @@ export function endgameWhy(fenBefore, sanMove, { pov } = {}) {
   const c = new Chess(fenBefore), m = c.move(sanMove), us = m.color, them = us === "w" ? "b" : "w", out = [], xy = (s) => [s.charCodeAt(0) - 97, +s[1] - 1], sq = (x, y) => (x >= 0 && x < 8 && y >= 0 && y < 8 ? "abcdefgh"[x] + (y + 1) : null);
   if (c.isGameOver() || c.board().flat().filter(Boolean).length > 7) return out;
   const all = pieces(c, us), foe = pieces(c, them), K = xy(kingOf(c, them)), k = xy(kingOf(c, us)), mine = us === pov, their = mine ? (them === "w" ? "Le roi blanc" : "Le roi noir") : "Ton roi", dx = Math.abs(K[0] - k[0]), dy = Math.abs(K[1] - k[1]);
-  const path = (p) => { const [x, y] = xy(p.square), d = p.color === "w" ? 1 : -1, r = []; for (let i = y + d; i >= 0 && i < 8; i += d) r.push(sq(x, i)); return r; };
+  const le = (q) => ((q.color === pov) ? "ton pion " : "le pion ") + q.square, du = (q) => (q.color === pov ? "de " : "du ") + (q.color === pov ? "ton pion " : "pion ") + q.square, path = (p) => { const [x, y] = xy(p.square), d = p.color === "w" ? 1 : -1, r = []; for (let i = y + d; i >= 0 && i < 8; i += d) r.push(sq(x, i)); return r; };
   if (m.piece === "k") {
     if (((dx === 2 && dy === 0) || (dx === 0 && dy === 2)) && foe.every((q) => "kp".includes(q.type)) && (all.length > 1 || foe.length > 1) && !(all.length === 1 && foe.every((q) => q.type === "k"))) out.push(`Prend l'opposition : une seule case sépare les rois et c'est ${them === "w" ? "aux Blancs" : "aux Noirs"} de jouer, donc de céder le passage.`);
-    for (const p of all.filter((q) => q.type === "p")) { const ahead = path(p), near = ahead.filter((s) => { const [x, y] = xy(s); return Math.max(Math.abs(x - k[0]), Math.abs(y - k[1])) === 1; }); if (near.length) out.push(`Contrôle ${list(near)}, sur le chemin du pion ${p.square}.`); else if (c.attackers(p.square, us).includes(m.to)) out.push(`Protège le pion ${p.square}.`); }
-    for (const p of foe.filter((q) => q.type === "p")) { const i = path(p).indexOf(m.to); if (i >= 0) out.push(i ? `Se place sur le chemin du pion ${p.square}.` : `Bloque le pion ${p.square} : il ne peut plus avancer.`); else if (c.attackers(p.square, us).includes(m.to)) out.push(`Attaque le pion ${p.square}.`); }
+    for (const p of all.filter((q) => q.type === "p")) { const ahead = path(p), near = ahead.filter((s) => { const [x, y] = xy(s); return Math.max(Math.abs(x - k[0]), Math.abs(y - k[1])) === 1; }); if (near.length) out.push(`Contrôle ${list(near)}, sur le chemin ${du(p)}.`); else if (c.attackers(p.square, us).includes(m.to)) out.push(`Protège ${le(p)}.`); }
+    for (const p of foe.filter((q) => q.type === "p")) { const i = path(p).indexOf(m.to); if (i >= 0) out.push(i ? `Se place sur le chemin ${du(p)}.` : `Bloque ${le(p)} : il ne peut plus avancer.`); else if (c.attackers(p.square, us).includes(m.to)) out.push(`Attaque ${le(p)}.`); }
   }
   const far = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-  if (m.promotion) out.push(`Promotion : le pion devient une ${m.promotion === "q" ? "dame" : m.promotion === "r" ? "tour" : "autre pièce"}.`);
+  if (m.promotion) out.push(`Promotion : ${mine ? "ton" : "le"} pion devient une ${m.promotion === "q" ? "dame" : m.promotion === "r" ? "tour" : "autre pièce"}.`);
   else if (m.piece === "p") {
     const p = { square: m.to, color: us }, n = path(p).length, end = xy(path(p).at(-1)), free = path(p).every((s) => !c.get(s)) && foe.every((q) => q.type !== "p" || Math.abs(xy(q.square)[0] - xy(m.to)[0]) > 1 || (us === "w" ? xy(q.square)[1] <= xy(m.to)[1] : xy(q.square)[1] >= xy(m.to)[1]));
-    if (free) out.push(`Le pion est à ${n} coup${n > 1 ? "s" : ""} de la promotion.`); if (free && foe.every((q) => "kp".includes(q.type)) && far(K, end) > n + 1) out.push(`${their} est hors du carré : il ne peut plus rattraper le pion.`);
+    if (free) out.push(`${mine ? "Ton" : "Le"} pion est à ${n} coup${n > 1 ? "s" : ""} de la promotion.`); if (free && foe.every((q) => "kp".includes(q.type)) && far(K, end) > n + 1) out.push(`${their} est hors du carré : il ne peut plus rattraper ${mine ? "ton" : "le"} pion.`);
   }
   if ((m.promotion || m.piece) === "r") {
     const [x, y] = xy(m.to), sees = (s) => s && c.attackers(s, us).includes(m.to);
-    if (Math.abs(K[1] - y) === 1 && [-1, 0, 1].every((d) => !sq(K[0] + d, y) || sq(K[0] + d, y) === m.to || sees(sq(K[0] + d, y)))) out.push(`La tour contrôle la ${ORD(y + 1)} rangée : ${their.toLowerCase()} ne peut pas y entrer.`);
-    else if (Math.abs(K[0] - x) === 1 && [-1, 0, 1].every((d) => !sq(x, K[1] + d) || sq(x, K[1] + d) === m.to || sees(sq(x, K[1] + d)))) out.push(`La tour contrôle la colonne ${"abcdefgh"[x]} : ${their.toLowerCase()} ne peut pas y entrer.`);
+    if (Math.abs(K[1] - y) === 1 && [-1, 0, 1].every((d) => !sq(K[0] + d, y) || sq(K[0] + d, y) === m.to || sees(sq(K[0] + d, y)))) out.push(`${mine ? "Ta" : "La"} tour contrôle la ${ORD(y + 1)} rangée : ${their.toLowerCase()} ne peut pas y entrer.`);
+    else if (Math.abs(K[0] - x) === 1 && [-1, 0, 1].every((d) => !sq(x, K[1] + d) || sq(x, K[1] + d) === m.to || sees(sq(x, K[1] + d)))) out.push(`${mine ? "Ta" : "La"} tour contrôle la colonne ${"abcdefgh"[x]} : ${their.toLowerCase()} ne peut pas y entrer.`);
   }
   if (foe.length === 1 && !c.isCheck()) { const to = c.moves({ verbose: true }).map((r) => r.to); if (to.length && to.length <= 3) out.push(`${their} n'a plus ${to.length === 1 ? "qu'une case" : `que ${to.length} cases`} : ${list(to)}.`); }
   // Coup de roi sans effet direct : vers quoi se dirige-t-il ?
   if (!out.length && m.piece === "k" && (all.length > 1 || foe.some((q) => q.type === "p"))) {
     const from = xy(m.from), pawn = [...all, ...foe].find((q) => q.type === "p" && far(k, xy(q.square)) < far(from, xy(q.square))), mid = (z) => Math.max(Math.abs(z[0] - 3.5), Math.abs(z[1] - 3.5)), who = mine ? "ton roi" : them === "w" ? "le roi noir" : "le roi blanc";
-    if (pawn) out.push(`Rapproche ${who} du pion ${pawn.square}.`); else if (far(k, K) < far(from, K)) out.push(`Rapproche ${who} du roi adverse, pour limiter ses cases.`); else if (mid(k) < mid(from)) out.push(`Rapproche ${who} du centre.`);
+    if (pawn) out.push(`Rapproche ${who} ${du(pawn)}.`); else if (far(k, K) < far(from, K)) out.push(`Rapproche ${who} du roi adverse, pour limiter ses cases.`); else if (mid(k) < mid(from)) out.push(`Rapproche ${who} du centre.`);
   }
   return out;
 }

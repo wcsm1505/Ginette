@@ -7,6 +7,7 @@ import { san, moveLabel } from "../core/notation.js";
 import { voiced } from "../core/speech.js";
 import { tell } from "../core/tell.js";
 import { weak } from "../core/coach.js";
+import { moveAccuracy } from "../core/evaluation.js";
 import { iconBtn, qualityBar, underBoard } from "./parts.js";
 import { talker } from "./speak.js";
 import { Track } from "./annotate.js";
@@ -26,13 +27,13 @@ export function stage(root, { who, name, back, title, info, max = 125, side }) {
 /**
  * @param o who, name : personnage ; back : [libellé, fonction] ; title ; fen ; side : camp de l'élève ; last : dernier coup [de, vers] ;
  *   steps : coups de parseLine() ; intro : [textes] ; outro : [textes] ; guide : vrai pour montrer chaque coup par une flèche ;
- *   aside : contenu ajouté sous les commandes ; say(step, i) : texte d'un coup, sinon son commentaire ; done() : boutons de fin ; onDone(sansAide).
+ *   loss : perte mesurée des coups de l'élève qui ne sont pas les meilleurs, { coup: points } ; other : phrase dite quand l'élève joue un autre bon coup ; aside : contenu ajouté sous les commandes ; say(step, i) : texte d'un coup, sinon son commentaire ; done() : boutons de fin ; onDone(sansAide).
  */
 export function scene(root, o) {
   const st = stage(root, { ...o, info: "" }), { talk, board, nav, q } = st, foe = o.side === "w" ? "b" : "w", steps = o.steps, mineTotal = steps.filter((s) => s.color === o.side).length;
   if (!mineTotal) st.stat.hidden = true; let at = 0, alive = true, token = 0, helped = false, hints = 0, pending = null, errors = 0;
   board.onMove = played;
-  const line = (s, i) => o.say?.(s, i) || s.comment || "", fenAt = (k) => (k ? steps[k - 1].fen : o.fen), turn = () => steps[at]?.color === o.side;
+  const line = (s, i) => (o.say ? o.say(s, i) : s.comment) || "", fenAt = (k) => (k ? steps[k - 1].fen : o.fen), turn = () => steps[at]?.color === o.side;
   const kind = (s) => ({ "!!": "brilliant", "!": "great", "?!": "inaccuracy", "?": "mistake", "??": "blunder" })[s.glyph] ?? "best";
   function draw(movable = turn()) {
     const s = steps[at - 1]; board.set({ fen: fenAt(at), lastMove: s ? [s.from, s.to] : o.last, movable: movable ? o.side : null }); board.arrows(movable && o.guide && steps[at] ? [[steps[at].from, steps[at].to]] : []);
@@ -55,7 +56,7 @@ export function scene(root, o) {
   }
   /** Bon coup : le personnage l'explique, puis répond. */
   async function right(auto) {
-    const s = steps[at], t = ++token; moveSound(s); at++; hints = 0; board.clearBadges(); draw(false); board.badge(s.to, kind(s)); if (!auto) { sound(kind(s), 0.1); q.raw(100, kind(s), `${san(s.san)}, le coup de la leçon`); } else q.clear();
+    const s = steps[at], t = ++token; moveSound(s); at++; hints = 0; board.clearBadges(); draw(false); board.badge(s.to, kind(s)); if (!auto) { sound(kind(s), 0.1); q.raw(moveAccuracy(o.loss?.[s.san] ?? 0), o.loss?.[s.san] ? "good" : kind(s), `${san(s.san)}, le coup ${o.loss ? "du livre" : "de la leçon"}`); } else q.clear();
     const text = line(s, at - 1), next = steps[at], more = () => { if (t !== token || !alive) return; pending = null; talk.rest(); next ? reply() : end(); };
     pending = more; if (text) talk.say(text, { more }); else if (next) talk.think(); else return more();
     // Une réponse sans commentaire se joue seule ; sinon le personnage attend que l'élève ait fini de lire.
@@ -75,7 +76,9 @@ export function scene(root, o) {
     const v = await track.verdict(0); if (!alive || t !== token) return; const undo = () => { if (t !== token) return; token++; board.clearBadges(); draw(); };
     if (!v) return undo(); q.set(v); board.badge(m.to, weak(v.kind) ? v.kind : "good"); sound(weak(v.kind) ? "miss" : "good", 0.05);
     const again = [["Reprendre", () => { undo(); talk.say("À toi."); }, ".primary"], ["Montre-moi", () => { undo(); helped = true; board.arrows([[s.from, s.to]]); talk.say(`Joue ${san(s.san)}.`); }]];
-    if (!weak(v.kind) && v.loss <= 5) return talk.say(`${san(m.san)} est jouable. ${o.guide ? "Mais cette ligne suit un autre plan." : "Mais il y a plus fort ici, ou plus simple."} Cherche encore.`, { actions: again });
+    const book = o.loss?.[s.san] ?? 0;
+    if (book ? v.loss < book : v.kind === "best" || v.loss < 0.5) return talk.say(`${san(m.san)} : Stockfish ${book ? "le préfère même au coup joué" : "l'aime autant"}. Mais ici, on suit la leçon. Cherche l'autre coup.`, { actions: again });
+    if (!weak(v.kind) && v.loss <= 5) return talk.say(`${san(m.san)} est jouable. ${o.other ?? "Mais il y a plus fort ici, ou plus simple."} Cherche encore.`, { actions: again });
     talk.say(tell(v, { pov: o.side, speaker: foe }).pages, { actions: again, mood: v.kind === "blunder" ? "shout" : "" });
   }
   function end() { board.arrows([]); board.set({ fen: fenAt(steps.length), lastMove: steps.length ? [steps.at(-1).from, steps.at(-1).to] : null }); sound("win"); st.stat.textContent = "terminé"; const clean = !helped && !errors; o.onDone?.(clean); talk.say(typeof o.outro === "function" ? o.outro(clean) : o.outro, { actions: [...(o.done?.(clean) ?? []), ["Recommencer", () => { helped = false; errors = 0; q.clear(); start(); }]] }); }
@@ -84,5 +87,5 @@ export function scene(root, o) {
   return { ...st, destroy() { alive = false; token++; removeEventListener("keydown", keys); st.destroy(); } };
 }
 /** Phrase calculée pour un coup sans commentaire : « tu » pour l'élève, « je » pour le personnage. */
-export const spoken = (texts, s, side) => texts.map((t) => voiced(t, { speaker: side === "w" ? "b" : "w", actor: s.color === side ? "tu" : "je" })).join(" ");
+export const spoken = (texts, s, side) => texts.map((t) => voiced(t.replace(/^Ce coup ne donne ni échec ni prise\. (?:Il p(?=répare))?/, (x) => (x.endsWith("Il p") ? "P" : "")), { speaker: side === "w" ? "b" : "w", actor: s.color === side ? "tu" : "je" })).join(" ");
 export { moveLabel };

@@ -60,3 +60,25 @@ test("chaque personnage a une catégorie de niveau, même avec un Elo négatif",
   for (const c of CHARACTERS) assert.equal(typeof band(CALIBRATION.elo[c.id][0]), "string", c.id);
   assert.equal(band(-500), "Découverte"); assert.equal(band(9999), "Élite mondiale");
 });
+
+test("vieux livres : coups légaux, source connue, bulles courtes, répliques converties", async () => {
+  const { CLASSICS, SHELVES, BOOKS, MAXIMS } = await import("../data/classics.js");
+  assert.equal(new Set(CLASSICS.map((c) => c.id)).size, CLASSICS.length); assert.ok(CLASSICS.length >= 30);
+  for (const c of CLASSICS) {
+    assert.ok(SHELVES.some((s) => s.id === c.part), c.id); assert.ok(BOOKS[c.src[0]], c.id); assert.ok(c.src[1] && c.keep && c.intro.length, c.id);
+    const g = new Chess(c.fen ?? undefined); for (const s of (c.pre ?? "").split(" ").filter(Boolean)) g.move(s);
+    const steps = parseLine(c.pgn, g.fen()); assert.ok(steps.some((s) => s.color === c.side), c.id); assert.equal(steps.at(-1).color === c.side || steps.length > 1, true);
+    for (const t of [...c.intro, c.keep, ...steps.map((s) => s.comment)]) { assert.ok(!/[[\]{}]/.test(prose(t)), `${c.id} : ${t}`); for (const b of t.split("|")) assert.ok(b.length <= 175, `${c.id} : bulle trop longue, ${b}`); }
+  }
+  for (const [t, b] of MAXIMS) assert.ok(t.length < 180 && BOOKS[b], t);
+});
+test("chaque personnage a une voix et toutes ses répliques ; le Lapin présente chaque menu", async () => {
+  const { LINES } = await import("../data/lines.js"), { VOICES } = await import("../js/core/voices.js"), { RABBIT } = await import("../data/rabbit.js"), { CATERPILLAR } = await import("../js/core/characters.js");
+  for (const c of [...CHARACTERS, PROF, CATERPILLAR]) assert.ok(VOICES[c.id], `voix de ${c.id}`);
+  for (const c of CHARACTERS) { const l = LINES[c.id]; assert.ok(l, c.id); for (const k of ["hello", "wow", "oops", "win", "lose", "draw"]) assert.ok(l[k]?.length > 3, `${c.id} : ${k}`); for (const k of ["good", "bad"]) assert.equal(l[k].length, 2, c.id); }
+  for (const [k, r] of Object.entries(RABBIT)) assert.ok(r.name && r.react.length >= 2 && r.first.length > 20, k);
+});
+test("exemples de tactique : identiques au fichier des problèmes", async () => {
+  const { EXAMPLES } = await import("../data/examples.js"), by = new Map(json("puzzles.json").puzzles.map((p) => [p[0], p]));
+  for (const c of CHAPTERS) assert.deepEqual(EXAMPLES[c.id], [by.get(c.ex)[1], by.get(c.ex)[2]], `${c.id} : relancer tools/build-examples.mjs`);
+});
