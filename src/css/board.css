@@ -1,0 +1,73 @@
+/* Échiquier : cases, coordonnées, marques posées sur les coups et choix de promotion. */
+:root { --sq-light: #e8eef2; --sq-dark: #7499af; }
+
+.board { position: relative; width: 100%; aspect-ratio: 1; margin: 0 auto; touch-action: none; }
+.cg-mount { position: absolute; inset: 0; }
+.cg-mount.cg-wrap, .cg-mount .cg-wrap { width: 100%; height: 100%; }
+cg-board { border-radius: 4px; background: repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%) 0 0 / 25% 25%; }
+
+.cg-wrap coords { z-index: 3; font: 650 11px/1 var(--font); opacity: 1; text-transform: none; }
+.cg-wrap coords.ranks { left: auto; right: 0; top: 0; width: 10px; }
+.cg-wrap coords.ranks coord { transform: none; padding-top: 3px; }
+.cg-wrap coords.files { left: 0; bottom: 1px; height: 13px; text-align: left; text-transform: none; }
+.cg-wrap coords.files coord { padding-left: 4px; }
+.cg-wrap coords.files coord:nth-child(odd), .cg-wrap coords.ranks coord:nth-child(even) { color: #fff; }
+.cg-wrap coords.files coord:nth-child(even), .cg-wrap coords.ranks coord:nth-child(odd) { color: #46697e; }
+
+square.last-move { background: rgba(0, 72, 112, 0.42); }
+square.selected { background: rgba(0, 59, 92, 0.6); }
+square.move-dest { background: radial-gradient(rgba(0, 38, 61, 0.42) 21%, transparent 22%); }
+square.oc.move-dest { background: radial-gradient(transparent 0 79%, rgba(0, 38, 61, 0.42) 80%); }
+square.check { background: radial-gradient(ellipse at center, rgba(214, 30, 24, 0.95) 0%, rgba(214, 30, 24, 0.7) 40%, transparent 90%); }
+
+/* Marques : teinte de la case, contour, éclats et pastille. */
+square.v { background: color-mix(in srgb, var(--c) 55%, transparent); }
+.v-brilliant { --c: #22c7e8; }
+.v-great { --c: #4f8fe6; }
+.v-best { --c: #3fa34d; }
+.v-excellent { --c: #5bb450; }
+.v-good { --c: #86b86b; }
+.v-book { --c: #b58863; }
+.v-forced { --c: #8d99a6; }
+.v-inaccuracy { --c: #f2b632; }
+.v-mistake { --c: #f0862e; }
+.v-miss { --c: #ee6b55; }
+.v-blunder { --c: #e5322d; }
+square.v-brilliant { background: color-mix(in srgb, var(--c) 80%, transparent); }
+square.v-blunder { background: var(--c); animation: flicker 1.5s steps(1) 1, throb 1.1s 1.5s ease-in-out infinite; }
+square.v-mistake, square.v-miss { animation: flicker 0.7s steps(1) 1; }
+
+.fx-layer { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.fx { position: absolute; width: 12.5%; height: 12.5%; }
+.fx .ring { position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--c); }
+.fx .badge { position: absolute; top: -20%; right: -20%; width: 48%; min-width: 22px; filter: drop-shadow(0 1px 1px #0006); animation: pop 0.34s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.fx[style*="left: 87.5%"] .badge { right: -3%; }
+.fx[style*="top: 0%"] .badge { top: -4%; }
+.fx .bits { position: absolute; inset: 0; }
+.fx .bits i { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 1px; background: var(--c); opacity: 0; animation: burst 0.75s var(--d) cubic-bezier(0.1, 0.7, 0.3, 1) both; }
+.fx-blunder .ring { box-shadow: inset 0 0 0 3px var(--c), 0 0 14px 2px var(--c); animation: flicker 1.5s steps(1) 1, throb 1.1s 1.5s ease-in-out infinite; }
+.fx-blunder .bits i { width: 8px; height: 2px; }
+.fx-brilliant .ring { box-shadow: inset 0 0 0 3px var(--c), 0 0 18px 4px var(--c); animation: glow 1.7s ease-in-out infinite; }
+.fx-brilliant .bits i { width: 11px; height: 11px; margin: -5.5px; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation-duration: 1.1s; }
+.fx.quiet .bits { display: none; }
+.fx.quiet .badge { animation: none; }
+.fx-blunder.quiet .ring { animation: throb 1.1s ease-in-out infinite; }
+
+@keyframes pop { from { transform: scale(0); } }
+@keyframes burst {
+  0% { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(0.6); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(clamp(30px, 9vw, 62px)) scale(1); }
+}
+@keyframes flicker {
+  0%, 14%, 24%, 38%, 46%, 64%, 78%, 100% { opacity: 1; }
+  8%, 19%, 31%, 42%, 55%, 71% { opacity: 0.12; }
+}
+@keyframes throb { 50% { opacity: 0.38; } }
+@keyframes glow { 50% { box-shadow: inset 0 0 0 3px var(--c), 0 0 8px 1px var(--c); } }
+
+.promo-veil { position: absolute; inset: 0; z-index: 18; background: #00141f99; }
+.promo { position: absolute; z-index: 19; display: grid; width: 12.5%; border-radius: 4px; background: #f3f6f8; box-shadow: 0 4px 20px #0008; overflow: hidden; }
+.promo button { min-height: 0; aspect-ratio: 1; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.promo button:hover { background: #cfdde6; }
+.promo button:focus-visible { outline: 3px solid var(--page); outline-offset: -3px; }
+.promo piece { width: 100%; height: 100%; background-size: cover; }

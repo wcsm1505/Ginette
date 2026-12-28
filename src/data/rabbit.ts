@@ -12,10 +12,10 @@ export const RABBIT: Record<SectionId, Section> = {
   finales: { name: "Finales", react: ["Les finales ! Peu de pièces, aucune place pour l'erreur.", "Ici, le roi sort et se bat.", "Savoir finir, c'est savoir gagner."], first: "Humpty Dumpty te montre la méthode. Ensuite, tu joues la même position contre Stockfish, qui ne se trompe pas." },
   livres: { name: "Vieux livres", react: ["Les vieux livres ! La Chenille les a tous lus.", "Capablanca, Morphy, Greco… Ils jouaient très bien sans ordinateur.", "Chut ! La Chenille lit."], first: "La Chenille te pose une position tirée d'un livre ancien. Tu joues, elle répond. Aucun texte à lire avant de commencer." },
   parties: { name: "Parties", react: ["Tes parties ! Relis d'abord la dernière.", "Une partie perdue apprend plus qu'une partie gagnée.", "Cherche le premier mauvais coup. Le reste en découle."], first: "Chaque partie jouée est gardée ici au format PGN. Ouvre-en une : je te montre où elle a basculé." },
-  progres: { name: "Bulletin", react: ["Ton bulletin ! Voyons ces notes.", "Les chiffres ne sont jamais en retard, eux."], first: "Une note sur 20 par matière, calculée d'après ce que tu as réellement joué. En dessous, tes parties à revoir." },
+  progres: { name: "Bulletin", react: ["Ton bulletin ! Voyons ces notes.", "Les chiffres ne sont jamais en retard, eux."], first: "Une note sur 20 par matière, calculée d'après ce que tu as réellement joué. En dessous, ce qu'il faut travailler d'abord." },
 };
 export const HELLO = {
-  first: ["Oh là là ! Tu arrives juste à temps. Je suis le Lapin blanc, et je suis ton guide.", "Touche une gravure : je t'explique ce qu'on y fait. Sinon, suis mon programme."],
+  first: ["Oh là là ! Tu arrives juste à temps. Je suis le Lapin blanc, et je suis ton guide.", "Ouvre une section : je t'explique ce qu'on y fait. Sinon, suis mon programme."],
   morning: "Bonjour ! Le matin, on calcule mieux.", day: "Te voilà ! Vite, ma montre avance.", evening: "Bonsoir ! Encore un peu de temps avant minuit.", night: "Si tard ? Une seule chose, alors, et au lit !",
   done: "Programme terminé ! Je n'ai jamais été aussi à l'heure.", half: "Tu avances bien. Il reste ceci.", game: (n: string) => `Ta partie contre ${n} t'attend.`,
 };

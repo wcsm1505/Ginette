@@ -1,44 +1,76 @@
-// Démarrage : en-tête, navigation, thème, écrans.
+// Démarrage : cadre du site, navigation entre les pages, mise en cache pour l'usage hors connexion.
 import "@lichess-org/chessground/assets/chessground.base.css";
+import "./css/base.css";
+import "./css/layout.css";
+import "./css/components.css";
 import "./css/pieces.css";
-import "./css/app.css";
-import { h, svg, swap, ICON } from "./ui/dom.ts";
-import { S } from "./ui/store.ts";
-import { onRoute, route, go } from "./ui/router.ts";
-import { applySettings, settingsDialog } from "./ui/settings.ts";
+import "./css/board.css";
+import "./css/pages.css";
+import { h, swap } from "./ui/dom.ts";
 import { native } from "./ui/native.ts";
+import { onRoute, route } from "./ui/router.ts";
+import { applySettings, openSettings } from "./ui/settings.ts";
+import { createShell } from "./ui/shell.ts";
 
-const TABS = [["accueil", "Accueil", "rabbit"], ["jouer", "Jouer", "pawn"], ["tactique", "Tactique", "target"], ["ouvertures", "Ouvertures", "board"], ["finales", "Finales", "king"], ["livres", "Vieux livres", "book"]];
-const VIEWS = {
-  accueil: async () => (await import("./ui/guide-view.ts")).homeView, livres: async () => (await import("./ui/livres-view.ts")).livresView,
-  jouer: async () => (await import("./ui/play.ts")).playView, analyse: async () => (await import("./ui/review.ts")).reviewView,
-  ouvertures: async () => (await import("./ui/openings-view.ts")).openingsView, tactique: async () => (await import("./ui/tactics-view.ts")).tacticsView,
-  finales: async () => (await import("./ui/endgames-view.ts")).endgamesView, progres: async () => (await import("./ui/progress-view.ts")).progressView,
-  methode: async () => (await import("./ui/method-view.ts")).methodView,
+/** Dessine une page dans `root` et rend, s'il en faut une, la fonction qui l'arrête. */
+type Page = (root: HTMLElement, param: string | null) => (() => void) | null | void;
+
+/** Chaque page est chargée à sa première ouverture. */
+const PAGES: Record<string, () => Promise<Page>> = {
+  accueil: async () => (await import("./ui/pages/home.ts")).homePage,
+  jouer: async () => (await import("./ui/pages/setup.ts")).setupPage,
+  partie: async () => (await import("./ui/pages/game.ts")).gamePage,
+  analyse: async () => (await import("./ui/pages/review.ts")).reviewPage,
+  parties: async () => (await import("./ui/pages/games-list.ts")).gamesPage,
+  tactique: async () => (await import("./ui/pages/tactics.ts")).tacticsPage,
+  ouvertures: async () => (await import("./ui/pages/openings.ts")).openingsPage,
+  finales: async () => (await import("./ui/pages/endgames.ts")).endgamesPage,
+  livres: async () => (await import("./ui/pages/books.ts")).booksPage,
+  progres: async () => (await import("./ui/pages/progress.ts")).progressPage,
+  methode: async () => (await import("./ui/pages/method.ts")).methodPage,
 };
-const PARENT = { analyse: "progres", methode: "progres" }, bulletin = document.querySelector("#bulletin");
-const main = document.querySelector("main"), nav = document.querySelector("nav");
-swap(nav, TABS.map(([id, label, icon]) => h("a", { href: "#" + id, "data-id": id, "aria-label": label, title: label }, svg(ICON[icon]))));
-document.querySelector("#bulletin").append(svg(ICON.chart)); document.querySelector("#settings").append(svg(ICON.gear)); document.querySelector("#settings").onclick = () => settingsDialog();
-// Retoucher l'onglet actif revient à la racine de la section.
-nav.addEventListener("click", (e) => { const a = e.target.closest("a"); if (a && location.hash === a.getAttribute("href")) { e.preventDefault(); show(); } });
 
-let cleanup = null, seq = 0;
-async function show() {
-  const n = ++seq; let [view, param] = route(); if (!VIEWS[view]) [view, param] = ["accueil", null];
-  try { cleanup?.(); } catch (e) { console.error(e); } cleanup = null; document.querySelectorAll("dialog").forEach((d) => d.close());
-  for (const a of [...nav.children, bulletin]) a.toggleAttribute("aria-current", a.dataset.id === (PARENT[view] ?? view));
+const shell = createShell({ onSettings: () => openSettings(() => void show()), onReselect: () => void show() });
+let leave: (() => void) | null = null;
+/** Numéro de la dernière page demandée : un chargement dépassé est abandonné. */
+let request = 0;
+
+async function show(): Promise<void> {
+  const mine = ++request, asked = route(), known = Object.hasOwn(PAGES, asked.page), page = known ? asked.page : "accueil", param = known ? asked.param : null;
+  leave?.();
+  leave = null;
+  for (const el of document.querySelectorAll("dialog")) el.close();
+  shell.select(page);
   try {
-    const render = await VIEWS[view](); if (n !== seq) return;
-    main.replaceChildren(); main.className = "view-" + view; scrollTo(0, 0); cleanup = render(main, param) ?? null;
-  } catch (e) {
-    console.error(e); if (n === seq) swap(main, h("section.panel", h("h2", "Cet écran n'a pas pu s'ouvrir"), h("p", "Recharge la page. Si le problème continue, vérifie la connexion : le premier chargement en a besoin."), h("button.primary", { onclick: () => location.reload() }, "Recharger")));
+    const draw = await PAGES[page]();
+    if (mine !== request) return;
+    document.title = "Ginette";
+    shell.main.replaceChildren();
+    shell.main.className = "page-" + page;
+    scrollTo(0, 0);
+    leave = draw(shell.main, param) ?? null;
+  } catch (error) {
+    console.error(error);
+    if (mine === request) swap(shell.main, failure());
   }
 }
+const failure = (): HTMLElement =>
+  h("section.sect", h("h2", "Cette page n'a pas pu s'ouvrir"), h("p", "Recharge-la. Si le problème continue, vérifie la connexion : la première ouverture en a besoin."),
+    h("button.primary", { onclick: () => location.reload() }, "Recharger"));
+
+/** Délai avant de télécharger les réseaux des personnages, pour ne pas ralentir l'ouverture. */
+const NETS_DELAY = 6000;
+async function storeOffline(): Promise<void> {
+  if (native || import.meta.env.DEV || !("serviceWorker" in navigator) || !isSecureContext) return;
+  await navigator.serviceWorker.register("./sw.js");
+  const { active } = await navigator.serviceWorker.ready;
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (!connection?.saveData) setTimeout(() => active?.postMessage("reseaux"), NETS_DELAY);
+}
+
 applySettings();
-if (native) document.documentElement.classList.add("native");
-onRoute(show); show();
-// Hors connexion : l'application est mise en cache à l'installation, puis les réseaux des personnages en arrière-plan.
-if (!native && "serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready).then((r) => { if (!navigator.connection?.saveData) setTimeout(() => r.active?.postMessage("reseaux"), 6000); }).catch(() => {});
-navigator.storage?.persist?.().catch(() => {});
-export { S, go };
+document.documentElement.classList.toggle("native", !!native);
+onRoute(() => void show());
+void show();
+storeOffline().catch(() => {});
+void navigator.storage?.persist?.().catch(() => {});

@@ -1,0 +1,130 @@
+/* Couleurs, police et éléments de base.
+   Une seule teinte, le bleu #003b5c, déclinée en plus foncé (menus, panneaux) et plus clair (boutons). Texte blanc.
+   Les marques posées sur les coups sont les seules autres couleurs : la couleur y porte l'information. */
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("/vendor/fonts/stix-two-text-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("/vendor/fonts/stix-two-text-latin-wght-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --page: #003b5c;
+  --panel: #002f4a;
+  --nav: #00263d;
+  --sunk: #00223a;
+  --raised: #14506f;
+  --raised-hover: #1c5f82;
+  --edge: #001a2c;
+  --line: #1d5270;
+  --ink: #fff;
+  --ink-2: #d5e3eb;
+  --focus: #fff;
+
+  --font: "STIX Two Text", "Times New Roman", Times, serif;
+  --radius: 6px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+
+  color-scheme: dark;
+  accent-color: #fff;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; background: var(--page); }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 17px/1.5 var(--font);
+}
+
+h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-weight: 650; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.28rem; }
+h3 { font-size: 1.08rem; }
+p { text-wrap: pretty; }
+b { font-weight: 650; }
+small { font-size: 0.88rem; }
+a { color: inherit; text-underline-offset: 3px; }
+svg, img { display: block; }
+button, select, input, textarea { font: inherit; color: inherit; }
+cite { font-style: normal; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.sub, .lead { color: var(--ink-2); }
+.sub { font-size: 0.96rem; }
+.error:empty { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Boutons : relief plein, comme une touche. */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 44px;
+  padding: 0 1em;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 3px 0 var(--edge);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+button svg { width: 22px; height: 22px; flex: none; }
+button.primary { background: #fff; color: var(--page); box-shadow: 0 3px 0 #8fb0c2; }
+button.primary:active { box-shadow: 0 1px 0 #8fb0c2; }
+button.big { min-height: 56px; font-size: 1.3rem; padding: 0 1.4em; }
+button.small { min-height: 38px; padding: 0 0.8em; font-size: 0.98rem; }
+button.icon, button.link { background: none; box-shadow: none; }
+button.icon { width: 40px; min-height: 40px; padding: 0; }
+button.link { min-height: 0; padding: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+input:not([type="checkbox"]), select, textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.8em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sunk);
+  font-size: 17px;
+}
+textarea { padding: 0.6em 0.8em; line-height: 1.4; resize: vertical; }
+input::placeholder, textarea::placeholder { color: #a9c3d2; opacity: 1; }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.row.end { justify-content: flex-end; }
+.row.pair > * { flex: 1; }
+
+@media (hover: hover) {
+  button:hover { background: var(--raised-hover); }
+  button.primary:hover { background: #e9f1f5; }
+  button.icon:hover { background: var(--raised); }
+  button.link:hover { background: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

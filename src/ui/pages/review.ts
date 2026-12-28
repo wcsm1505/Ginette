@@ -63,7 +63,7 @@ class ReviewPage {
     this.clocks = clocks;
     this.track = Track.from(moves, S.settings.level, start);
     this.track.losses = game.l ?? [];
-    this.kinds = [...(game.k ?? [])];
+    this.kinds = game.k?.length === moves.length ? [...game.k] : [];
     this.values = game.w?.length === moves.length + 1 ? [...game.w] : Array<number | null>(moves.length + 1).fill(null);
     this.bars = { w: new PlayerBar(this.sides.w), b: new PlayerBar(this.sides.b) };
     this.speaker = foe ? this.them : null;
@@ -90,7 +90,7 @@ class ReviewPage {
     this.table.destroy();
   }
   private get length(): number { return this.track.ply; }
-  private get analysed(): boolean { return !!this.game.k; }
+  private get analysed(): boolean { return this.game.k?.length === this.length; }
 
   private readonly onKey = (e: KeyboardEvent): void => {
     const target = { ArrowLeft: this.at - 1, ArrowRight: this.at + 1, Home: 0, End: this.length }[e.key];
@@ -103,10 +103,16 @@ class ReviewPage {
   private showReport(): void {
     this.stepping = false;
     this.draw(this.length);
+    this.showResult();
     swap(this.table.body, this.talker.el, this.report);
     swap(this.table.foot, h("button.primary.big", { onclick: () => this.goTo(0) }, "Revoir les coups", svg(ICON.next)));
     this.drawReport();
     this.talker.say(this.analysed ? this.summary() : "J'analyse chaque coup. Tu peux déjà commencer la revue.");
+  }
+  /** Sur la position finale, la barre d'évaluation indique le résultat. */
+  private showResult(): void {
+    const white = { "1-0": 1, "0-1": 0, "1/2-1/2": 0.5 }[contentOf(this.game).tags.Result ?? ""];
+    if (white !== undefined) this.table.evalBar.final(white);
   }
   /** Une phrase : ce qui a décidé la partie. */
   private summary(): string {
@@ -225,6 +231,7 @@ class ReviewPage {
     saveAnalysis(game, track);
     if (this.stepping) return this.draw(this.at);
     this.draw(this.length);
+    this.showResult();
     this.drawReport();
     this.talker.say(this.summary());
   }

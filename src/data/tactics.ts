@@ -226,5 +226,4 @@ export const CHAPTERS: Chapter[] = [
     retenir: "Un roi au centre et une diagonale ouverte : cherche l'échec de dame.", ex: "x0Pxh", note: "Les Blancs ont joué f4 : la diagonale h4-e1 est ouverte." },
 ];
 /** Nom et définition par thème, pour les listes et les statistiques. */
-export const THEMES: Record<string, [name: string, definition: string]> = Object.fromEntries(CHAPTERS.filter((c) => c.id !== "methode").map((c) => [c.id, [c.name.replace(/^(La|Le|Les) |^L'/, "").replace(/^./, (x) => x.toUpperCase()), c.def]]));
 export const chapterNo = (id: string): number => CHAPTERS.findIndex((c) => c.id === id);

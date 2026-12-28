@@ -27,7 +27,7 @@ export class PlayerBar {
 
   constructor({ id, name, elo }: { id: string | null; name: string; elo?: number | string | null }) {
     this.el = h("div.player", portrait(id),
-      h("div.player-id", h("span.player-name", h("b", name), elo ? h("span.elo", `(${elo})`) : null), this.taken),
+      h("div.player-id", h("span.player-name", h("b", name), elo ? h("span.elo", `(${String(elo).replace("-", "−")})`) : null), this.taken),
       this.clock);
   }
   captured(fen: string, color: Color): void {

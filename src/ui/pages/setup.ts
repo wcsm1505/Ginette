@@ -22,6 +22,8 @@ import { LINES } from "../../data/lines.ts";
 import { MEASURED } from "../../data/measured.ts";
 import type { Character, Color } from "../../types.ts";
 
+/** Signe moins typographique pour les niveaux négatifs. */
+const eloText = (elo: number): string => String(elo).replace("-", "−");
 const MODES: { id: Mode; name: string; text: string }[] = [
   { id: "guide", name: "Guidé", text: "Chaque coup est noté. La partie s'arrête après une gaffe pour te laisser la reprendre." },
   { id: "amical", name: "Amical", text: "Chaque coup est noté, sans arrêt. Indices et reprises possibles." },
@@ -96,16 +98,17 @@ export function setupPage(root: HTMLElement): () => void {
   const tiles = new Map<string, HTMLElement>();
   const list = h("div.roster", LEVEL_GROUPS.map((group) =>
     h("section", h("h2", group.name, h("small", group.range)), h("div.roster-row", { role: "listbox", "aria-label": group.name }, group.characters.map((c) => {
-      const el = h("button.tile", { role: "option", "aria-label": `${c.name}, ${eloOf(c.id)}`, title: c.name, onclick: () => choose(c) }, portrait(c.id), h("span", String(eloOf(c.id))));
+      const el = h("button.tile", { role: "option", "aria-label": `${c.name}, ${eloOf(c.id)}`, title: c.name, onclick: () => choose(c) }, portrait(c.id), h("span", eloText(eloOf(c.id))));
       tiles.set(c.id, el);
       return el;
     })))));
-  const profile = h("div.profile");
+  const name = h("div.profile-name"), profile = h("div.profile");
 
   function drawCharacter(): void {
     for (const [id, el] of tiles) el.setAttribute("aria-selected", String(id === character.id));
     swap(top, new PlayerBar({ id: character.id, name: character.name, elo: eloOf(character.id) }).el);
-    swap(profile, h("div.profile-name", h("h2", character.name), h("b", String(eloOf(character.id)))), eloScale(character),
+    swap(name, h("h2", character.name), h("b", eloText(eloOf(character.id))));
+    swap(profile, eloScale(character),
       fold(`Fiche ${ofName(character.name)}`, h("p", character.bio), h("p", h("b", "Ce que tu travailles. "), character.goal, " ", h("a", { href: "#" + character.see }, "Voir la leçon"), "."), facts(character)));
   }
   function choose(c: Character): void {
@@ -121,7 +124,7 @@ export function setupPage(root: HTMLElement): () => void {
   function showRoster(): void {
     const { current } = S, foe = current && characterById(current.opp);
     table.title.replaceChildren("Jouer");
-    swap(table.body, h("div.who", talker.el, S.setup ? profile : null),
+    swap(table.body, h("div.who", talker.el, S.setup ? name : null), S.setup ? profile : null,
       S.setup && foe ? h("button.resume", { onclick: () => go("partie") }, portrait(foe.id), h("span.card-text", h("b", `Reprendre contre ${inline(foe.name)}`), h("small", plural(Math.ceil(current.moves.length / 2), "coup"))), svg(ICON.next)) : null,
       S.setup ? list : levelChooser(() => go("jouer")));
     swap(table.foot, S.setup ? [
