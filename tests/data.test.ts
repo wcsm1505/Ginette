@@ -154,7 +154,7 @@ describe("personnages", () => {
   });
   test("gravures, objectif de travail et leçon existante", () => {
     const pages = new Set([...CHAPTERS.map((c) => "tactique-" + c.id), ...LESSONS.map((l) => "ouvertures-" + l.id), ...ENDGAMES.map((g) => "finales-" + g.id)]);
-    for (const { id } of [...CHARACTERS, PROF]) for (const name of [id, id + "-grand"]) expect(fs.existsSync(file(`vendor/tenniel/${name}.webp`)), name).toBe(true);
+    for (const id of [...CHARACTERS, PROF, CATERPILLAR].map((c) => c.id).concat("lapin-heraut")) expect(fs.existsSync(file(`vendor/tenniel/${id}.webp`)), id).toBe(true);
     for (const name of ["jouer", "tactique", "ouvertures", "finales", "livres"]) expect(fs.existsSync(file(`vendor/objets/${name}.webp`)), name).toBe(true);
     for (const c of CHARACTERS) {
       expect(c.goal && c.bio && c.who, c.id).toBeTruthy();

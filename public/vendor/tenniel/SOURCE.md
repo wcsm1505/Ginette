@@ -10,4 +10,4 @@ Numérisations : Standard Ebooks, versées au domaine public (CC0), dépôts
 `standardebooks/lewis-carroll_alices-adventures-in-wonderland_john-tenniel` et
 `standardebooks/lewis-carroll_through-the-looking-glass_john-tenniel` sur GitHub.
 
-Modifications : recadrage, mise à l'échelle et conversion en WebP. Les grandes gravures sont passées en trait blanc sur fond transparent, pour le fond bleu de l'application ; les petits portraits et le chaton noir gardent leur papier. Le dessin n'est pas retouché.
+Modifications : recadrage sur la tête, suppression du décor, contour extérieur épaissi, teintes posées à plat sous le trait, conversion en WebP sur fond transparent. Le trait de Tenniel n'est pas redessiné. Même traitement que les objets des sections (`../objets/SOURCE.md`).

@@ -1,9 +1,8 @@
 /* Éléments réutilisés d'une page à l'autre. */
 
 /* ---------- Portraits et gravures ---------- */
-.pic { display: block; flex: none; width: 40px; aspect-ratio: 1; border-radius: 4px; background: #f3f6f8; overflow: hidden; }
+.pic { display: block; flex: none; width: 40px; aspect-ratio: 1; border-radius: 4px; background: var(--panel); overflow: hidden; }
 .pic img, .pic svg { width: 100%; height: 100%; object-fit: cover; }
-/* Les grandes gravures sont en traits blancs sur fond transparent. */
 .plate { display: grid; place-items: center; overflow: hidden; }
 .plate img { max-width: 100%; }
 

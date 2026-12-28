@@ -1,6 +1,6 @@
 /* Couleurs, police et éléments de base.
    Une seule teinte, le bleu #003b5c, déclinée en plus foncé (menus, panneaux) et plus clair (boutons). Texte blanc.
-   Les marques posées sur les coups sont les seules autres couleurs : la couleur y porte l'information. */
+   Les autres couleurs se limitent aux icônes du menu, aux gravures (sections et personnages) et aux marques posées sur les coups. */
 @font-face {
   font-family: "Golos Text";
   src: url("/vendor/fonts/golos-text-latin-wght-normal.woff2") format("woff2");
