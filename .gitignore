@@ -7,3 +7,4 @@ captures/
 *.xcresult
 ios/*.xcodeproj/
 ios/Ginette/Info.plist
+dist/

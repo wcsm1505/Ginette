@@ -29,5 +29,5 @@ for (const [, list] of [...buckets].sort((a, b) => a[0] - b[0])) {
     out.push([p[0], p[1], p[2], p[3], p[4].map((t) => MOTIFS.indexOf(t))]);
   }
 }
-fs.writeFileSync(new URL("../data/puzzles.json", import.meta.url), JSON.stringify({ themes: MOTIFS, puzzles: out }));
+fs.writeFileSync(new URL("../public/data/puzzles.json", import.meta.url), JSON.stringify({ themes: MOTIFS, puzzles: out }));
 console.log(out.length, total);

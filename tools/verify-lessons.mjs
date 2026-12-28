@@ -1,9 +1,9 @@
 // Vérifie chaque coup des cours : légalité et perte d'espérance de gain mesurée par Stockfish.
 //   node tools/verify-lessons.mjs [profondeur]
-import { LESSONS } from "../data/lessons.js";
-import { parseLine } from "../js/core/lesson-parse.js";
-import { winPct, negate, formatScore } from "../js/core/evaluation.js";
-import { Chess } from "../vendor/chess.js";
+import { LESSONS } from "../src/data/lessons.ts";
+import { parseLine } from "../src/core/lesson-parse.ts";
+import { winPct, negate, formatScore } from "../src/core/evaluation.ts";
+import { Chess } from "chess.js";
 import { Engine } from "./uci.mjs";
 const depth = +process.argv[2] || 16, jobs = [];
 for (const L of LESSONS) for (const v of L.lines) {

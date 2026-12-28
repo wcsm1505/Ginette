@@ -6,11 +6,11 @@ import fs from "node:fs";
 import zlib from "node:zlib";
 import { fork } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { Chess } from "../vendor/chess.js";
-import { MaiaNet } from "../js/core/maia-net.js";
-import { encode } from "../js/core/maia-encode.js";
-import { CHARACTERS } from "../js/core/characters.js";
-import { pickMove } from "../js/core/opponent.js";
+import { Chess } from "chess.js";
+import { MaiaNet } from "../src/core/maia-net.ts";
+import { encode } from "../src/core/maia-encode.ts";
+import { CHARACTERS } from "../src/core/characters.ts";
+import { pickMove } from "../src/core/opponent.ts";
 import { Engine } from "./uci.mjs";
 
 const [mode, file, secs, procs, first, last] = process.argv.slice(2);
@@ -19,7 +19,7 @@ const ANCHOR = { karim: 800, lucie: 936, aicha: 1223, hugo: 1446 };
 
 if (mode === "worker") {
   const nets = new Map(), engine = new Engine(16);
-  const net = (l) => nets.get(l) ?? (nets.set(l, new MaiaNet(new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`../vendor/maia/maia-${l}.pb.gz`, import.meta.url)))))), nets.get(l));
+  const net = (l) => nets.get(l) ?? (nets.set(l, new MaiaNet(new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`../public/vendor/maia/maia-${l}.pb.gz`, import.meta.url)))))), nets.get(l));
   const end = Date.now() + secs * 1000, rank = (id) => CHARACTERS.findIndex((c) => c.id === id), lo = first ? rank(first) : 0, hi = last ? rank(last) : N - 1;
   if (lo < 0 || hi <= lo) throw new Error("intervalle de personnages invalide");
   while (Date.now() < end) {
@@ -79,6 +79,6 @@ if (mode === "fit") {
   const cnt = CHARACTERS.map((c) => games.filter((g) => g.w === c.id || g.b === c.id).length);
   CHARACTERS.forEach((c, i) => console.log(c.id.padEnd(9), String(Math.round(e[i])).padStart(5), "±" + Math.round(1.96 * sd[i]), cnt[i]));
   console.log("avantage des Blancs", h.toFixed(0), "| parties", games.length);
-  if (process.argv[4] === "write") fs.writeFileSync(new URL("../data/calibration.js", import.meta.url),
+  if (process.argv[4] === "write") fs.writeFileSync(new URL("../src/data/calibration.ts", import.meta.url),
     `// Généré par tools/calibrate.mjs : Elo mesuré (maximum de vraisemblance) et demi-intervalle à 95 %.\nexport const CALIBRATION = ${JSON.stringify({ games: games.length, elo: Object.fromEntries(CHARACTERS.map((c, i) => [c.id, [Math.round(e[i] / 10) * 10, Math.max(10, Math.round(1.96 * sd[i] / 10) * 10), cnt[i]]])) }, null, 1)};\n`);
 }

@@ -1,11 +1,11 @@
 // Contrôle de l'ancrage : dans une même position, un réseau Maia tiré à température 1 perd-il autant qu'un humain
 // de son niveau d'entraînement ?   node tools/anchor-maia.mjs <parties.ndjson> <secondes> [processus]
 import fs from "node:fs"; import zlib from "node:zlib"; import { fork } from "node:child_process"; import { fileURLToPath } from "node:url";
-import { Chess } from "../vendor/chess.js"; import { MaiaNet } from "../js/core/maia-net.js"; import { encode, movePriors } from "../js/core/maia-encode.js"; import { uciOf } from "../js/core/opponent.js"; import { winPct, negate } from "../js/core/evaluation.js"; import { Engine } from "./uci.mjs";
+import { Chess } from "chess.js"; import { MaiaNet } from "../src/core/maia-net.ts"; import { encode, movePriors } from "../src/core/maia-encode.ts"; import { uciOf } from "../src/core/opponent.ts"; import { winPct, negate } from "../src/core/evaluation.ts"; import { Engine } from "./uci.mjs";
 const a = process.argv.slice(2), NETS = [1500, 1700, 1900];
 if (a[0] === "worker") {
   const [, file, secs, k, n] = a, e = new Engine(32), nets = new Map(), end = Date.now() + secs * 1000, out = [];
-  const net = (l) => nets.get(l) ?? (nets.set(l, new MaiaNet(new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`../vendor/maia/maia-${l}.pb.gz`, import.meta.url)))))), nets.get(l));
+  const net = (l) => nets.get(l) ?? (nets.set(l, new MaiaNet(new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`../public/vendor/maia/maia-${l}.pb.gz`, import.meta.url)))))), nets.get(l));
   const games = fs.readFileSync(file, "utf8").trim().split("\n").filter((_, i) => i % n == k); let turn = 0;
   while (Date.now() < end) {
     const g = JSON.parse(games[Math.floor(Math.random() * games.length)]); if (!["rapid", "blitz"].includes(g.s)) continue;

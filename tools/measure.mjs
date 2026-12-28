@@ -2,7 +2,7 @@
 // dans les positions encore disputées (espérance de gain entre 10 et 90 %).
 //   node tools/measure.mjs <parties.ndjson> <secondes> [processus]   -> data/measured.js
 import fs from "node:fs"; import { fork } from "node:child_process"; import { fileURLToPath } from "node:url";
-import { Chess } from "../vendor/chess.js"; import { CHARACTERS } from "../js/core/characters.js"; import { winPct, negate, moveAccuracy } from "../js/core/evaluation.js"; import { Engine } from "./uci.mjs";
+import { Chess } from "chess.js"; import { CHARACTERS } from "../src/core/characters.ts"; import { winPct, negate, moveAccuracy } from "../src/core/evaluation.ts"; import { Engine } from "./uci.mjs";
 const a = process.argv.slice(2);
 if (a[0] === "worker") {
   const [, file, secs, k, n] = a, e = new Engine(32), end = Date.now() + secs * 1000, out = {}, games = fs.readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((g) => g.pgn && g.n > 14).filter((_, i) => i % n == k).reverse();
@@ -27,6 +27,6 @@ if (a[0] === "worker") {
     for (const id in o) (all[id] ??= []).push(...o[id]);
     if (--left) return;
     const M = {}; for (const { id } of CHARACTERS) { const v = all[id] ?? []; if (v.length < 40) { console.log(id, "données insuffisantes", v.length); continue; } const bl = v.filter((x) => x > 20).length; M[id] = { acc: Math.round(v.reduce((s, x) => s + moveAccuracy(x), 0) / v.length), blunderEvery: bl ? Math.round(v.length / bl) : null, moves: v.length }; console.log(id.padEnd(9), M[id].acc + " %", "gaffe / " + M[id].blunderEvery, v.length); }
-    fs.writeFileSync(new URL("../data/measured.js", import.meta.url), `// Généré par tools/measure.mjs : précision moyenne (%) et nombre de coups par gaffe, sur les parties du tournoi.\nexport const MEASURED = ${JSON.stringify(M, null, 1)};\n`);
+    fs.writeFileSync(new URL("../src/data/measured.ts", import.meta.url), `// Généré par tools/measure.mjs : précision moyenne (%) et nombre de coups par gaffe, sur les parties du tournoi.\nexport const MEASURED = ${JSON.stringify(M, null, 1)};\n`);
   });
 }

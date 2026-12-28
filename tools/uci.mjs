@@ -1,10 +1,10 @@
 // Pilote UCI minimal pour Stockfish (WASM) sous Node.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { InfoCollector } from "../js/engine/uci-parse.js";
+import { InfoCollector } from "../src/engine/uci-parse.ts";
 export class Engine {
   constructor(hash = 32) {
-    this.p = spawn(process.execPath, [fileURLToPath(new URL("../vendor/stockfish/stockfish-19-lite-single.js", import.meta.url))], { stdio: ["pipe", "pipe", "ignore"] });
+    this.p = spawn(process.execPath, [fileURLToPath(new URL("../public/vendor/stockfish/stockfish-19-lite-single.js", import.meta.url))], { stdio: ["pipe", "pipe", "ignore"] });
     this.buf = ""; this.cb = null; this.multipv = 1;
     this.p.stdout.on("data", (d) => { this.buf += d; let i; while ((i = this.buf.indexOf("\n")) >= 0) { const l = this.buf.slice(0, i).trim(); this.buf = this.buf.slice(i + 1); this.cb?.(l); } });
     this.ready = this.wait("uci", "uciok").then(() => this.send("setoption name Hash value " + hash));

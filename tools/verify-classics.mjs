@@ -1,10 +1,10 @@
 // Vérifie chaque coup des leçons tirées des vieux livres : légalité et perte d'espérance de gain mesurée par Stockfish.
 // Le champ `loss` d'une leçon donne les pertes déjà connues et annoncées à l'élève.
 //   node tools/verify-classics.mjs [profondeur] [identifiants…]
-import { CLASSICS } from "../data/classics.js";
-import { parseLine } from "../js/core/lesson-parse.js";
-import { winPct, negate, formatScore } from "../js/core/evaluation.js";
-import { Chess } from "../vendor/chess.js";
+import { CLASSICS } from "../src/data/classics.ts";
+import { parseLine } from "../src/core/lesson-parse.ts";
+import { winPct, negate, formatScore } from "../src/core/evaluation.ts";
+import { Chess } from "chess.js";
 import { Engine } from "./uci.mjs";
 const depth = +process.argv[2] || 16, only = process.argv.slice(3), jobs = CLASSICS.filter((c) => !only.length || only.includes(c.id)); let bad = 0;
 await Promise.all(Array.from({ length: 4 }, async () => {

@@ -3,12 +3,12 @@
 //   node tools/anchor.mjs <parties.ndjson> <sortie.ndjson> <secondes> [processus]
 //   node tools/anchor.mjs report <sortie.ndjson>
 import fs from "node:fs"; import zlib from "node:zlib"; import { fork } from "node:child_process"; import { fileURLToPath } from "node:url";
-import { Chess } from "../vendor/chess.js"; import { MaiaNet } from "../js/core/maia-net.js"; import { encode } from "../js/core/maia-encode.js";
-import { CHARACTERS } from "../js/core/characters.js"; import { pickMove, uciOf } from "../js/core/opponent.js"; import { winPct, negate } from "../js/core/evaluation.js"; import { Engine } from "./uci.mjs";
+import { Chess } from "chess.js"; import { MaiaNet } from "../src/core/maia-net.ts"; import { encode } from "../src/core/maia-encode.ts";
+import { CHARACTERS } from "../src/core/characters.ts"; import { pickMove, uciOf } from "../src/core/opponent.ts"; import { winPct, negate } from "../src/core/evaluation.ts"; import { Engine } from "./uci.mjs";
 const a = process.argv.slice(2), BOTS = ["karim", "lucie", "tom", "aicha", "hugo", "mei"];
 if (a[0] === "worker") {
   const [, games, out, secs, k, n] = a, e = new Engine(32), nets = new Map(), end = Date.now() + secs * 1000;
-  const net = (l) => nets.get(l) ?? (nets.set(l, new MaiaNet(new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`../vendor/maia/maia-${l}.pb.gz`, import.meta.url)))))), nets.get(l));
+  const net = (l) => nets.get(l) ?? (nets.set(l, new MaiaNet(new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL(`../public/vendor/maia/maia-${l}.pb.gz`, import.meta.url)))))), nets.get(l));
   const lines = fs.readFileSync(games, "utf8").trim().split("\n").filter((_, i) => i % n == k), buckets = {};
   for (let i = 0; Date.now() < end; i = (i + 1) % lines.length) {
     const g = JSON.parse(lines[i]); if (!["rapid", "blitz"].includes(g.s)) continue;

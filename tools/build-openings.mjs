@@ -3,8 +3,8 @@
 // Sources : lichess-org/chess-openings (CC0) et un échantillon de parties Lichess (CC0).
 import fs from "node:fs";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { Chess } from "../vendor/chess.js";
-import { posKey } from "../js/core/poskey.js";
+import { Chess } from "chess.js";
+import { posKey } from "../src/core/poskey.ts";
 
 const MAX_PLY = 20, MIN_GAMES = 6;
 
@@ -35,10 +35,10 @@ if (!isMainThread) {
       get(posKey(c.fen())).name = names.push([eco, nameFr(en), en, line.join(" ")]) - 1;
     }
   }
-  const lessonsFile = new URL("../data/lessons.js", import.meta.url);
+  const lessonsFile = new URL("../src/data/lessons.ts", import.meta.url);
   if (fs.existsSync(lessonsFile)) {
     const { LESSONS } = await import(lessonsFile);
-    const { parseLine } = await import("../js/core/lesson-parse.js");
+    const { parseLine } = await import("../src/core/lesson-parse.ts");
     for (const L of LESSONS) for (const v of L.lines) if (!v.trap) for (const s of parseLine(v.pgn)) get(posKey(s.fen)).theory = 1;
   }
   const lines = fs.readFileSync(gamesFile, "utf8").trim().split("\n"), T = 4;
@@ -49,6 +49,6 @@ if (!isMainThread) {
   })));
   const rows = [...pos].filter(([, p]) => p.theory || p.n >= MIN_GAMES);
   const out = { games: lines.length, names, keys: rows.map((r) => r[0]).join(" "), name: rows.map((r) => r[1].name), theory: rows.map((r) => r[1].theory).join(""), n: rows.map((r) => r[1].n), w: rows.map((r) => r[1].w), b: rows.map((r) => r[1].b) };
-  fs.writeFileSync(new URL("../data/openings.json", import.meta.url), JSON.stringify(out));
+  fs.writeFileSync(new URL("../public/data/openings.json", import.meta.url), JSON.stringify(out));
   console.log(`${names.length} ouvertures, ${rows.length} positions dont ${rows.filter((r) => r[1].theory).length} théoriques`);
 }
